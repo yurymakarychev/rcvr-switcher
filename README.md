@@ -8,6 +8,19 @@ It reacts to anything the receiver plays through BluOS: AirPlay, Spotify, TIDAL,
 
 > Early version. It has been tried on one TV (Sony A80J, Android 12) with one receiver (NAD T 778). Not affiliated with NAD, Bluesound or Sony.
 
+## Install
+
+The app isn't on Google Play yet. Until then you can install it yourself:
+
+1. On the TV, install a file downloader from Google Play, for example Downloader by AFTVnews.
+2. In it, open this address: `https://github.com/yurymakarychev/rcvr-switcher/raw/main/download/rcvr-switch.apk`
+3. When Android asks, allow the downloader to install unknown apps, then choose **Install**.
+4. Afterwards, turn that permission off again.
+
+This is version 2.13, for Android 8 or newer. Its SHA-256 is `b02a93cdef6ef0f0dec589c163e2d5136486f938683a9f6c5d600fc46fa2e5d5`.
+
+This version doesn't update itself. When the app is on Google Play, you may have to uninstall this one first and go through the setup again.
+
 ## Setup
 
 The app guides you through it, in English or Russian:
