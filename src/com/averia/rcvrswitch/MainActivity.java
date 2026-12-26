@@ -12,9 +12,9 @@ import android.view.*;
 import android.widget.*;
 import java.util.*;
 
-/** Setup in six short steps, then a simple main screen. Everything works with the TV remote. */
+/** Setup in seven short steps, then a simple main screen. Everything works with the TV remote. */
 public final class MainActivity extends Activity {
-    private static final int STEPS = 6, HOME = 99;
+    private static final int STEPS = 7, HOME = 99;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final LinkedHashMap<String, Players.Player> players = new LinkedHashMap<>();
     private Prefs p;
@@ -64,7 +64,8 @@ public final class MainActivity extends Activity {
             case 2: port(); break;
             case 3: guard(); break;
             case 4: permission(); break;
-            case 5: tryIt(); break;
+            case 5: pausing(); break;
+            case 6: tryIt(); break;
             default: home();
         }
         ScrollView s = new ScrollView(this); s.setBackgroundColor(0xFF10222C); s.setFillViewport(true); s.addView(v);
@@ -122,6 +123,18 @@ public final class MainActivity extends Activity {
             t.setText(ok ? R.string.o_ok : R.string.o_no); t.setTextColor(ok ? 0xFF8FD694 : 0xFFFFB4A2); next.setEnabled(ok); next.setFocusable(ok); if (fresh) next.requestFocus(); };
         refresh.run();
     }
+    private void pausing() {
+        page(R.string.q_t, R.string.q_b);
+        TextView t = text("", 18, Color.WHITE);
+        button(WatchService.canSeeLeaving(this) ? "open" : "first", getString(R.string.o_btn), () -> {
+            for (String s : new String[]{Settings.ACTION_USAGE_ACCESS_SETTINGS, Settings.ACTION_SETTINGS})
+                try { startActivity(new Intent(s)); p.p.edit().putBoolean("pause", true).apply(); return; } catch (RuntimeException ignored) { }
+        });
+        nav(R.string.next, true);
+        refresh = () -> { boolean ok = WatchService.canSeeLeaving(this);
+            t.setText(ok ? R.string.o_ok : R.string.o_no); t.setTextColor(ok ? 0xFF8FD694 : 0xFFD5DEE3); };
+        refresh.run();
+    }
     private void tryIt() {
         page(R.string.t_t, R.string.t_b);
         button("first", getString(R.string.t_btn), this::testSwitch);
@@ -138,6 +151,9 @@ public final class MainActivity extends Activity {
         CheckBox c = new CheckBox(this); c.setChecked(p.on());
         c.setOnCheckedChangeListener((q, yes) -> { p.p.edit().putBoolean("on", yes).apply(); if (yes) WatchService.startNow(this); else WatchService.stop(this); });
         style(c, getString(R.string.m_on), "first"); body.addView(c, wide());
+        CheckBox q = new CheckBox(this); q.setChecked(p.pause() && WatchService.canSeeLeaving(this));
+        q.setOnCheckedChangeListener((x, yes) -> { p.p.edit().putBoolean("pause", yes).apply(); if (yes && !WatchService.canSeeLeaving(this)) go(5); });
+        style(q, getString(R.string.m_pause), "pause"); body.addView(q, wide());
         button("t1", getString(R.string.m_test), this::testSwitch);
         button("t2", getString(R.string.m_msg), () -> ui.postDelayed(() -> Notice.busy(getApplicationContext(),
             g.isEmpty() ? "HDMI" : g.get(0), p.inputName()), 10_000));

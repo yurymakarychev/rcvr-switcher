@@ -47,4 +47,8 @@
   <string name="st_fail">This TV refused to switch</string>
   <string name="st_off">Turned off</string>
   <string name="o_help">Settings says it is allowed, but this page doesn\'t? This TV may have more than one profile and may have saved the permission for another one. Remove the app from the other profile, then allow it again.</string>
+  <string name="q_t">Pause the music when you leave?</string>
+  <string name="q_b">Optional. When someone leaves the receiver\'s screen, for example by pressing Home, the app can pause the music so it doesn\'t play over the TV.\n\nFor this, open settings and turn on Usage access for Rcvr Switch. It lets the app see which app is on the screen. The app uses it only for this, and keeps or sends nothing.</string>
+  <string name="m_pause">Pause music when leaving the receiver\'s screen</string>
+  <string name="st_paused">Paused the music: the receiver\'s screen was left</string>
 </resources>

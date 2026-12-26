@@ -18,6 +18,13 @@ public final class Tests {
             if (c == 'R') t.reset(); else if (c == 'A') t.arm(); else if (t.update(c != '.', c == '.' ? "" : "" + c)) r.add(i); }
         return r.toString();
     }
+    /** "+app" = came to the front, "-app" = fully hidden; returns the steps at which the TV's input was left. */
+    static String leave(String s) {
+        Leaving l = new Leaving("tv"); List<Integer> r = new ArrayList<>(); String[] x = s.split(" ");
+        for (int i = 0; i < x.length; i++) { String app = x[i].substring(1);
+            if (x[i].equals("RESET")) l.reset(); else if (x[i].charAt(0) == '-' ? l.stopped(app) : l.resumed(app, app.equals("DREAM") ? "android.service.dreams.DreamActivity" : "Main")) r.add(i); }
+        return r.toString();
+    }
     static void txt(java.io.ByteArrayOutputStream o, String k, String v) { for (String s : new String[]{k, v}) { byte[] b = s.getBytes(StandardCharsets.UTF_8); o.write(b.length); o.write(b, 0, b.length); } }
     static boolean failsToRead(int port) { try { Net.status("127.0.0.1", port); return false; } catch (Exception e) { return true; } }
 
@@ -53,6 +60,12 @@ public final class Tests {
         Net.status("127.0.0.1", port, "ab12", 15, c -> { }); eq("asks to be told about changes", asked[0], "timeout=15&etag=ab12");
         Net.status("127.0.0.1", port); eq("plain question without etag", asked[0], null);
         h.stop(0); eq("unreachable is an error, not silence", failsToRead(port), true);
+        eq("Home pressed: left", leave("+tv +home -tv"), "[2]"); eq("other order: left", leave("+tv -tv +home"), "[2]");
+        eq("small panel on top: not left", leave("+tv +panel +tv -panel"), "[]"); eq("TV off and on again: not left", leave("+tv -tv RESET +home"), "[]");
+        eq("screensaver: not left", leave("+tv +DREAM -tv +tv"), "[]"); eq("other apps don't matter", leave("+home +yt -home +home -yt"), "[]");
+        eq("leaves twice", leave("+tv +home -tv +tv -home +yt -tv"), "[2, 6]");
+        Leaving l2 = new Leaving(""); l2.shown("yt", "a", 500, 1000, "me"); l2.shown("me", "a", 1100, 1000, "me"); eq("learns nothing wrong", l2.tvApp, "");
+        l2.shown("tv", "a", 1200, 1000, "me"); l2.shown("yt", "a", 9000, 1000, "me"); eq("learns the TV's input app", l2.tvApp, "tv");
         // A made-up reply in the players' format: one player, one server record that must be skipped.
         java.io.ByteArrayOutputStream m = new java.io.ByteArrayOutputStream();
         m.write(new byte[]{'A', 6, 0x02, 0, 0, 0, 0, (byte) 0xAB, 4, 10, 0, 0, 5, 2, 0, 1, 3}); txt(m, "name", "Кухня"); txt(m, "port", "11000"); txt(m, "model", "T1");

@@ -36,9 +36,11 @@ final class Inputs {
     static Port find(Context c, String id) { for (Port p : all(c)) if (p.id.equals(id)) return p; return null; }
 
     static boolean show(Context c, String id) {
+        long at = System.currentTimeMillis();
         try {
             c.startActivity(new Intent(Intent.ACTION_VIEW, TvContract.buildChannelUriForPassthroughInput(id))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            new Prefs(c).p.edit().putLong("switchedAt", at).apply();
             return true;
         } catch (RuntimeException e) { return false; }
     }

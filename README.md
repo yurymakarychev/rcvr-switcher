@@ -14,7 +14,8 @@ The app guides you through it, in English or Russian:
 2. **Choose the HDMI port** the receiver is connected to.
 3. **Choose what should never be interrupted**, for example the port with a games console. While that device is on, the TV doesn't switch and a small message appears instead.
 4. **Allow "Display over other apps".** Android needs this so the app can switch the input while you watch something else, and show its message.
-5. **Try it.**
+5. **Pause the music when you leave (optional).** With "Usage access", the app sees when someone leaves the receiver's screen and pauses the music.
+6. **Try it.**
 
 ## Good to know
 
@@ -22,7 +23,8 @@ The app guides you through it, in English or Russian:
 - If you change the input back yourself, the TV stays there until someone starts music again.
 - Music that was already playing when the TV was turned on doesn't switch the input. Music already playing when you finish setup or turn switching on does.
 - When the music ends, the TV stays on the receiver's input. Open any app to go back.
-- The app only reads the player's status. It never changes the player's settings.
+- The app reads the player's status and, if you allow it, pauses the music. It never changes the player's settings.
+- Turning the TV off doesn't pause the music.
 - Some devices report "on" even when they are off. The setup screen shows the live state, so you can check before protecting a port.
 
 ## Building

@@ -11,6 +11,8 @@ final class Prefs {
     }
     boolean ready() { return p.getBoolean("done", false); }
     boolean on() { return ready() && p.getBoolean("on", true); }
+    /** Pause the music when someone leaves the receiver's screen. */
+    boolean pause() { return p.getBoolean("pause", true); }
     String playerId() { return p.getString("playerId", ""); }
     String playerName() { return p.getString("playerName", ""); }
     String host() { return p.getString("host", ""); }
