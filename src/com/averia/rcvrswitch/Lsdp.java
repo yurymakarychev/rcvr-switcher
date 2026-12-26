@@ -1,4 +1,4 @@
-package home.nadswitch;
+package com.averia.rcvrswitch;
 
 import java.nio.charset.StandardCharsets;
 import java.util.*;

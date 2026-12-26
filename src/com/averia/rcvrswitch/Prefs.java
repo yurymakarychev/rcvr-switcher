@@ -1,4 +1,4 @@
-package home.nadswitch;
+package com.averia.rcvrswitch;
 
 import android.content.*;
 import java.util.*;
@@ -8,8 +8,6 @@ final class Prefs {
     final SharedPreferences p;
     Prefs(Context c) {
         p = c.getApplicationContext().getSharedPreferences("s", Context.MODE_PRIVATE);
-        // Version 1 stored a TV key; it is no longer needed, so erase it.
-        if (p.contains("key") || p.contains("nad")) p.edit().clear().apply();
     }
     boolean ready() { return p.getBoolean("done", false); }
     boolean on() { return ready() && p.getBoolean("on", true); }

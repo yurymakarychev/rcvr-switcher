@@ -1,4 +1,4 @@
-package home.nadswitch;
+package com.averia.rcvrswitch;
 
 /** Decides when a new stream has started. No Android code, so it can be tested on a computer. */
 final class Trigger {

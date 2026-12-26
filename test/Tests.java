@@ -1,4 +1,4 @@
-package home.nadswitch;
+package com.averia.rcvrswitch;
 
 import com.sun.net.httpserver.*;
 import java.net.*;
