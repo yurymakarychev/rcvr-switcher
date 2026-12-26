@@ -76,15 +76,17 @@ public final class WatchService extends Service {
             if (armNow) { armNow = false; t.arm(); etag = ""; }
             if (!pm.isInteractive()) { t.reset(); etag = ""; wait = 5000; }
             else try {
-                String xml = Net.status(p.host(), p.port(), etag, 15, c -> { live = c; if (poked) throw new IOException("poked"); });
+                boolean yamaha = Yamaha.is(p.playerId());
+                Net.Reading r = yamaha ? Yamaha.read(p.host(), p.port())
+                    : Net.read(Net.status(p.host(), p.port(), etag, 15, c -> { live = c; if (poked) throw new IOException("poked"); }));
                 if (!run) return;
                 if (poked) continue;
-                boolean on = Net.isMusic(xml), unsure = Net.isConnecting(xml); long now = SystemClock.elapsedRealtime();
-                failures = 0; etag = Net.etag(xml); if (!unsure) streaming = on;
-                if (!unsure && t.update(on, Net.session(xml))) { status = act(); holdStatus = now + 60_000; }
+                boolean on = r.music, unsure = r.unsure; long now = SystemClock.elapsedRealtime();
+                failures = 0; etag = r.etag; if (!unsure) streaming = on;
+                if (!unsure && t.update(on, r.session)) { status = act(); holdStatus = now + 60_000; }
                 else if (!unsure && now > holdStatus) status = on ? R.string.st_play : R.string.st_wait;
-                // The player answers as soon as something changes; still, never ask more than once a second.
-                wait = etag.isEmpty() ? 2000 : Math.max(0, began + 1000 - now);
+                // A BluOS player answers as soon as something changes; still, never ask more than once a second.
+                wait = etag.isEmpty() && !yamaha ? 2000 : Math.max(0, began + 1000 - now);
             } catch (Exception e) {
                 if (poked) continue;
                 // Unknown is not "stopped": leave the trigger alone so a network blip cannot steal the screen.
@@ -138,12 +140,12 @@ public final class WatchService extends Service {
     /** Music that also plays in other rooms is left alone: pausing would stop it everywhere. */
     private boolean inOtherRooms() {
         Prefs p = new Prefs(this);
-        try { return Net.grouped(p.host(), p.port()); } catch (IOException e) { return false; }
+        try { return Yamaha.is(p.playerId()) ? Yamaha.grouped(p.host(), p.port()) : Net.grouped(p.host(), p.port()); } catch (IOException e) { return false; }
     }
     private void pauseMusic(int why) {
         Prefs p = new Prefs(this);
         if (inOtherRooms()) return;
-        try { Net.pause(p.host(), p.port()); } catch (IOException e) { return; }
+        try { if (Yamaha.is(p.playerId())) Yamaha.pause(p.host(), p.port()); else Net.pause(p.host(), p.port()); } catch (IOException e) { return; }
         status = why; holdStatus = SystemClock.elapsedRealtime() + 60_000;
     }
 

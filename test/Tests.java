@@ -31,6 +31,33 @@ public final class Tests {
     static void txt(java.io.ByteArrayOutputStream o, String k, String v) { for (String s : new String[]{k, v}) { byte[] b = s.getBytes(StandardCharsets.UTF_8); o.write(b.length); o.write(b, 0, b.length); } }
     static boolean failsToRead(int port) { try { Net.status("127.0.0.1", port); return false; } catch (Exception e) { return true; } }
 
+    static String ya(int port) { try { Net.Reading r = Yamaha.read("127.0.0.1", port); return (r.music ? "music " : "quiet ") + r.session; } catch (Exception e) { return "error"; } }
+    /** A pretend receiver that answers with the examples from Yamaha's specification. */
+    static void yamaha() throws Exception {
+        Map<String, String> say = new HashMap<>(); List<String> told = new ArrayList<>(); String ok = "{\"response_code\":0";
+        HttpServer h = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        h.createContext("/", x -> { String u = x.getRequestURI().toString().replace("/YamahaExtendedControl/v1/", ""); if (u.contains("setPlayback")) told.add(u.substring(u.indexOf('=') + 1));
+            byte[] o = say.getOrDefault(u, ok + "}").getBytes(StandardCharsets.UTF_8); x.sendResponseHeaders(200, o.length); x.getResponseBody().write(o); x.close(); });
+        h.start(); int port = h.getAddress().getPort(); String i = "netusb/getPlayInfo", m = "main/getStatus", d = "dist/getDistributionInfo";
+        String play = ok + ",\"input\":\"airplay\",\"playback\":\"play\",\"track\":\"a \\\"playback\\\":\\\"stop\\\"\",\"attribute\":511}", main = ok + ",\"power\":\"on\",\"volume\":30,\"input\":\"airplay\"}";
+        say.put(i, play); say.put(m, main); eq("Yamaha: AirPlay is music", ya(port), "music airplay");
+        say.put(m, main.replace("airplay", "hdmi1")); eq("Yamaha: a console is showing, not music", ya(port), "quiet airplay");
+        say.put(m, main.replace("\"on\"", "\"standby\"")); eq("Yamaha: standby is not music", ya(port), "quiet airplay"); say.put(m, main);
+        for (String s : new String[]{"stop", "pause"}) { say.put(i, play.replace("\"play\"", "\"" + s + "\"")); eq("Yamaha: " + s + " is not music", ya(port), "quiet airplay"); }
+        say.put(i, play.replace("airplay", "spotify")); say.put(m, main.replace("airplay", "spotify")); eq("Yamaha: Spotify is another source", ya(port), "music spotify");
+        say.put(i, "{ \"response_code\" : 5 }"); eq("Yamaha: refusal is an error, not silence", ya(port), "error"); say.put(i, "<html>router</html>"); eq("Yamaha: other device is an error", ya(port), "error");
+        say.put(i, play); Yamaha.pause("127.0.0.1", port); say.put(i, play.replace("511", "3")); Yamaha.pause("127.0.0.1", port); eq("Yamaha: pauses, or stops what can't pause", told, Arrays.asList("pause", "stop"));
+        say.put(d, ok + ",\"group_id\":\"0\",\"role\":\"server\",\"client_list\":[]}"); eq("Yamaha: on its own", Yamaha.grouped("127.0.0.1", port), false);
+        say.put(d, ok + ",\"role\":\"server\",\"client_list\":[{\"ip_address\":\"x\"}]}"); eq("Yamaha: leads a group", Yamaha.grouped("127.0.0.1", port), true);
+        say.put(d, ok + ",\"role\":\"client\"}"); eq("Yamaha: follows a group", Yamaha.grouped("127.0.0.1", port), true);
+        String about = "<root><device><friendlyName>Mom &amp; Dad</friendlyName><manufacturer>Yamaha Corporation</manufacturer><modelName>RX-V679</modelName><UDN>uuid:1</UDN></device><yamaha:X_device>"
+            + "<yamaha:X_URLBase>http://127.0.0.1:80/</yamaha:X_URLBase><yamaha:X_yxcControlURL>/YamahaExtendedControl/v1/</yamaha:X_yxcControlURL></yamaha:X_device></root>";
+        say.put("/d.xml", about); byte[] ans = ("HTTP/1.1 200 OK\r\nLOCATION: http://127.0.0.1:" + port + "/d.xml\r\n\r\n").getBytes(StandardCharsets.US_ASCII); URL u = Yamaha.description(ans, ans.length, "127.0.0.1");
+        eq("Yamaha: found", Arrays.toString(Yamaha.describe(u)), "[yxc:uuid:1, Mom & Dad, RX-V679, 80]"); eq("answers pointing elsewhere are ignored", Yamaha.description(ans, ans.length, "10.0.0.9"), null);
+        say.put("/d.xml", about.replace("Yamaha Corporation", "Sony")); eq("other brands are not listed", Yamaha.describe(u), null); eq("tells the brands apart", Yamaha.is("yxc:uuid:1") && !Yamaha.is("9056824F4BEE"), true);
+        h.stop(0);
+    }
+
     public static void main(String[] a) throws Exception {
         eq("new stream fires once", fire("..777"), "[2]");
         eq("music already playing at start is ignored", fire("777"), "[]");
@@ -72,6 +99,7 @@ public final class Tests {
         Net.status("127.0.0.1", port, "ab12", 15, c -> { }); eq("asks to be told about changes", asked[0], "timeout=15&etag=ab12");
         Net.status("127.0.0.1", port); eq("plain question without etag", asked[0], null);
         h.stop(0); eq("unreachable is an error, not silence", failsToRead(port), true);
+        yamaha();
         eq("Home pressed: left", leave("+tv +home -tv"), "[2]"); eq("other order: left", leave("+tv -tv +home"), "[2]");
         eq("small panel on top: not left", leave("+tv +panel +tv -panel"), "[]"); eq("TV off and on to Home: not left", leave("+tv OFF -tv +home -home ON +home"), "[]");
         eq("TV off, home opens behind (as this Sony does): not left", leave("+tv OFF +home -tv -home"), "[]"); eq("TV off, seen late: not left", leave("+tv -tv OFF +dreamx -home +home ON"), "[]");

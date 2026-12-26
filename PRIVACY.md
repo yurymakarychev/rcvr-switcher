@@ -6,7 +6,7 @@ Effective 26 December 2026. Developer: Yury Makarychev.
 
 ## What the app does on your home network
 
-- It looks for audio players that use BluOS.
+- It looks for audio players and receivers that use BluOS or Yamaha MusicCast.
 - It asks the player you chose whether music is playing. The player's answer can include details such as the song title. The app uses the answer only to notice when music starts, and doesn't save it.
 - It can tell that player to pause the music.
 

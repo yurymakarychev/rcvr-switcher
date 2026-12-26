@@ -2,7 +2,9 @@
 
 An Android TV app that switches the TV to your receiver's HDMI port when someone plays music on it, so you see and hear the music without touching the TV remote.
 
-It reacts to anything the receiver plays through BluOS: AirPlay, Spotify, TIDAL, Bluetooth, radio or music from the BluOS app. It works with receivers and players that use BluOS and send a picture to the TV by HDMI, such as the NAD T 778. There is no account, key or password, and nothing leaves your home network.
+It reacts to anything the receiver plays through BluOS: AirPlay, Spotify, TIDAL, Bluetooth, radio or music from the BluOS app. It works with receivers and players that use BluOS and send a picture to the TV by HDMI, such as the NAD T 778.
+
+**Yamaha MusicCast receivers (experimental):** support follows Yamaha's published specification and has only been tested against a simulated receiver. If you have one, please [tell us how it works](https://github.com/yurymakarychev/rcvr-switcher/issues). There is no account, key or password, and nothing leaves your home network.
 
 > Early version. It has been tried on one TV (Sony A80J, Android 12) with one receiver (NAD T 778). Not affiliated with NAD, Bluesound or Sony.
 
@@ -10,7 +12,7 @@ It reacts to anything the receiver plays through BluOS: AirPlay, Spotify, TIDAL,
 
 The app guides you through it, in English or Russian:
 
-1. **Choose your receiver.** The app finds BluOS players on your network.
+1. **Choose your receiver.** The app finds BluOS players and Yamaha MusicCast receivers on your network.
 2. **Choose the HDMI port** the receiver is connected to.
 3. **Choose what should never be interrupted**, for example the port with a games console. While that device is on the screen, the TV doesn't switch: a small message appears and the music is paused.
 4. **Allow "Display over other apps".** Android needs this so the app can switch the input while you watch something else, and show its message.
@@ -22,7 +24,7 @@ The app guides you through it, in English or Russian:
 - The TV switches as soon as music starts, resumes after a pause, or moves to another phone or computer.
 - If you change the input back yourself, the TV stays there until someone starts music again.
 - Sound from the receiver's own inputs, such as the TV or a games console, never counts as music.
-- If the receiver is grouped with other rooms in BluOS, the app never pauses the music, because that would stop it in every room.
+- If the receiver is grouped with other rooms in BluOS or MusicCast, the app never pauses the music, because that would stop it in every room.
 - Music that was already playing when the TV was turned on doesn't switch the input. Music already playing when you finish setup or turn switching on does.
 - When the music ends, the TV stays on the receiver's input. Open any app to go back.
 - The app reads the player's status and, if you allow it, pauses the music. It never changes the player's settings.

@@ -4,8 +4,17 @@ import java.io.*;
 import java.net.*;
 import java.util.regex.*;
 
-/** Reads the player's status and can pause it. No Android code, so it can be tested on a computer. */
+/** Reads a BluOS player's status and can pause it. No Android code, so it can be tested on a computer. */
 final class Net {
+    /** What a receiver reports, whatever its brand. */
+    static final class Reading {
+        /** Unsure: neither playing nor stopped, e.g. between songs. */
+        final boolean music, unsure;
+        final String session, etag;
+        Reading(boolean music, boolean unsure, String session, String etag) { this.music = music; this.unsure = unsure; this.session = session; this.etag = etag; }
+    }
+    static Reading read(String xml) { return new Reading(isMusic(xml), isConnecting(xml), session(xml), etag(xml)); }
+
     /** Whether music is playing. Sound from the receiver's own inputs, such as the TV or a console, is not music; Bluetooth is. */
     static boolean isMusic(String xml) {
         String state = tag(xml, "state"), url = tag(xml, "streamUrl");
@@ -46,7 +55,7 @@ final class Net {
     static boolean grouped(String host, int port) throws IOException { return isGrouped(get(host, port, "/SyncStatus", 3000, "<SyncStatus", c -> { })); }
     static void pause(String host, int port) throws IOException { get(host, port, "/Pause", 5000, "<state", c -> { }); }
 
-    private static String get(String host, int port, String path, int waitMs, String expected, Opened opened) throws IOException {
+    static String get(String host, int port, String path, int waitMs, String expected, Opened opened) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL("http", host, port, path).openConnection(Proxy.NO_PROXY);
         try {
             c.setConnectTimeout(3000); c.setReadTimeout(waitMs); c.setUseCaches(false); c.setInstanceFollowRedirects(false);
@@ -55,7 +64,7 @@ final class Net {
             ByteArrayOutputStream b = new ByteArrayOutputStream(); byte[] buf = new byte[4096]; int n;
             try (InputStream in = c.getInputStream()) { while (b.size() < 200_000 && (n = in.read(buf)) > 0) b.write(buf, 0, n); }
             String s = b.toString("UTF-8");
-            if (!s.contains(expected)) throw new IOException("not a BluOS player");
+            if (!s.contains(expected)) throw new IOException("not a known receiver");
             return s;
         } finally { c.disconnect(); }
     }
