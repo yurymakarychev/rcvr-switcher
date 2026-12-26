@@ -14,7 +14,7 @@ public final class Tests {
     /** Feeds "x" (streaming) / "." (idle) readings 2 s apart; returns indexes that fired. */
     static List<Integer> fire(String s) {
         Trigger t = new Trigger(); List<Integer> r = new ArrayList<>();
-        for (int i = 0; i < s.length(); i++) if (s.charAt(i) == 'R') t.reset(); else if (t.update(s.charAt(i) == 'x', i * 2000L)) r.add(i);
+        for (int i = 0; i < s.length(); i++) if (s.charAt(i) == 'R') t.reset(); else if (s.charAt(i) == 'A') t.arm(); else if (t.update(s.charAt(i) == 'x', i * 2000L)) r.add(i);
         return r;
     }
     static void txt(java.io.ByteArrayOutputStream o, String k, String v) { for (String s : new String[]{k, v}) { byte[] b = s.getBytes(StandardCharsets.UTF_8); o.write(b.length); o.write(b, 0, b.length); } }
@@ -26,6 +26,10 @@ public final class Tests {
         eq("short gap between songs is ignored", fire("......xx..xx"), List.of(6));
         eq("new stream after a real stop fires again", fire("......xx......xx"), List.of(6, 14));
         eq("TV turned on during music is ignored", fire("......xRxx"), List.of(6));
+        eq("turned on during music switches once", fire("Axxxx").toString(), "[1]");
+        eq("turned on after the first reading still switches", fire("xxAxxx").toString(), "[3]");
+        eq("turned on in silence switches for the next music", fire("A..xx").toString(), "[3]");
+        eq("TV off after turning on forgets it", fire("ARxxx").toString(), "[]");
 
         String air = "<status><service>AirPlay</service><state>stream</state></status>";
         eq("AirPlay detected", Net.isAirPlay(air), true);

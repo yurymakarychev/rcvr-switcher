@@ -20,7 +20,7 @@ The app guides you through it, in English or Russian:
 
 - The app checks the player every 2 seconds while the TV is on.
 - It switches once per stream. The stream must stop for about 10 seconds before the next one counts as new, so changing the input back yourself is respected.
-- Music that was already playing when the TV was turned on doesn't switch the input.
+- Music that was already playing when the TV was turned on doesn't switch the input. Music already playing when you finish setup or turn switching on does.
 - When the music ends, the TV stays on the receiver's input. Open any app to go back.
 - The app only reads the player's status. It never changes the player's settings.
 - Some devices report "on" even when they are off. The setup screen shows the live state, so you can check before protecting a port.

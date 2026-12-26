@@ -9,11 +9,13 @@ import java.util.*;
 /** Runs while the TV is on: polls the player and switches the TV when a new AirPlay stream starts. */
 public final class WatchService extends Service {
     static volatile int status = R.string.st_off;
-    private volatile boolean run;
+    private volatile boolean run, armNow;
     private Thread worker;
     private Players search;
 
     static void start(Context c) { c.startForegroundService(new Intent(c, WatchService.class)); }
+    /** For when someone turns switching on themselves: also switches for music that is already playing. */
+    static void startNow(Context c) { c.startForegroundService(new Intent(c, WatchService.class).putExtra("now", true)); }
     static void stop(Context c) { c.stopService(new Intent(c, WatchService.class)); }
 
     @Override public void onCreate() {
@@ -26,7 +28,7 @@ public final class WatchService extends Service {
         run = true;
         worker = new Thread(this::loop, "watch"); worker.start();
     }
-    @Override public int onStartCommand(Intent i, int f, int id) { return START_STICKY; }
+    @Override public int onStartCommand(Intent i, int f, int id) { if (i != null && i.getBooleanExtra("now", false)) armNow = true; return START_STICKY; }
     @Override public void onDestroy() { run = false; worker.interrupt(); search.stop(); status = R.string.st_off; }
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -38,6 +40,7 @@ public final class WatchService extends Service {
         while (run) {
             Prefs p = new Prefs(this); long wait = 2000, now = SystemClock.elapsedRealtime();
             if (!p.playerId().equals(watching)) { watching = p.playerId(); t.reset(); }
+            if (armNow) { armNow = false; t.arm(); }
             if (!pm.isInteractive()) { t.reset(); wait = 5000; }
             else try {
                 boolean on = Net.isAirPlay(Net.status(p.host(), p.port()));

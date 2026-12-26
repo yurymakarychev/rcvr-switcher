@@ -10,6 +10,9 @@ final class Trigger {
     /** Forget everything, e.g. after the TV was off: music already playing must not steal the screen. */
     void reset() { known = false; armed = false; idleSince = -1; }
 
+    /** Someone just turned switching on: music that is already playing counts as new. */
+    void arm() { known = true; armed = true; idleSince = -1; }
+
     /** Feed one reading; returns true exactly once for each new stream. */
     boolean update(boolean streaming, long nowMs) {
         if (!known) { known = true; armed = !streaming; idleSince = streaming ? -1 : nowMs; return false; }

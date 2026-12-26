@@ -136,7 +136,7 @@ public final class MainActivity extends Activity {
         refresh = () -> t.setText(!p.on() ? R.string.st_off : !Settings.canDrawOverlays(this) ? R.string.st_perm : WatchService.status);
         refresh.run();
         CheckBox c = new CheckBox(this); c.setChecked(p.on());
-        c.setOnCheckedChangeListener((q, yes) -> { p.p.edit().putBoolean("on", yes).apply(); if (yes) WatchService.start(this); else WatchService.stop(this); });
+        c.setOnCheckedChangeListener((q, yes) -> { p.p.edit().putBoolean("on", yes).apply(); if (yes) WatchService.startNow(this); else WatchService.stop(this); });
         style(c, getString(R.string.m_on), "first"); body.addView(c, wide());
         button("t1", getString(R.string.m_test), this::testSwitch);
         button("t2", getString(R.string.m_msg), () -> ui.postDelayed(() -> Notice.busy(getApplicationContext(),
@@ -165,7 +165,7 @@ public final class MainActivity extends Activity {
         if (ahead) {
             n = new Button(this); style(n, getString(next), "nav"); r.addView(n, gap());
             n.setOnClickListener(x -> { if (step < STEPS - 1) { go(step + 1); return; }
-                p.p.edit().putBoolean("done", true).putBoolean("on", true).apply(); WatchService.start(this); go(HOME); });
+                p.p.edit().putBoolean("done", true).putBoolean("on", true).apply(); WatchService.startNow(this); go(HOME); });
         }
         body.addView(r); return n;
     }
