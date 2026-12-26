@@ -20,7 +20,7 @@ public final class MainActivity extends Activity {
     private Prefs p;
     private Players search;
     private int step;
-    private boolean moved;
+    private boolean moved, asked;
     private LinearLayout body;
     private Runnable refresh;
     private String shown = "";
@@ -70,7 +70,7 @@ public final class MainActivity extends Activity {
         View again = focused == null ? null : v.findViewWithTag(focused);
         if (again == null) again = v.findViewWithTag("first");
         if (again == null) again = v.findViewWithTag("nav");
-        if (again != null) again.requestFocus(); else v.requestFocus();
+        if (again == null || !again.requestFocus()) v.requestFocus();
         shown = signature();
     }
 
@@ -107,13 +107,16 @@ public final class MainActivity extends Activity {
         page(R.string.o_t, R.string.o_b);
         TextView t = text("", 18, Color.WHITE);
         button("open", getString(R.string.o_btn), () -> {
+            asked = true;
             for (Intent i : new Intent[]{new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())),
                     new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION), new Intent(Settings.ACTION_SETTINGS)})
                 try { startActivity(i); return; } catch (RuntimeException ignored) { }
         });
         Button next = nav(R.string.next, true);
-        refresh = () -> { boolean ok = Settings.canDrawOverlays(this);
-            t.setText(ok ? R.string.o_ok : R.string.o_no); t.setTextColor(ok ? 0xFF8FD694 : 0xFFFFB4A2); next.setEnabled(ok); next.setFocusable(ok); };
+        TextView help = text(getString(R.string.o_help), 15, 0xFFD5DEE3);
+        refresh = () -> { boolean ok = Settings.canDrawOverlays(this), fresh = ok && !next.isEnabled();
+            help.setVisibility(asked && !ok ? View.VISIBLE : View.GONE);
+            t.setText(ok ? R.string.o_ok : R.string.o_no); t.setTextColor(ok ? 0xFF8FD694 : 0xFFFFB4A2); next.setEnabled(ok); next.setFocusable(ok); if (fresh) next.requestFocus(); };
         refresh.run();
     }
     private void tryIt() {
@@ -155,12 +158,12 @@ public final class MainActivity extends Activity {
     }
     private Button nav(int next, boolean ahead) {
         LinearLayout r = new LinearLayout(this); r.setPadding(0, dp(10), 0, 0); Button n = null;
+        if (step > 0) { Button b = new Button(this); style(b, getString(R.string.back), "back"); r.addView(b, gap()); b.setOnClickListener(x -> go(step - 1)); }
         if (ahead) {
             n = new Button(this); style(n, getString(next), "nav"); r.addView(n, gap());
             n.setOnClickListener(x -> { if (step < STEPS - 1) { go(step + 1); return; }
                 p.p.edit().putBoolean("done", true).putBoolean("on", true).apply(); WatchService.start(this); go(HOME); });
         }
-        if (step > 0) { Button b = new Button(this); style(b, getString(R.string.back), "back"); r.addView(b, gap()); b.setOnClickListener(x -> go(step - 1)); }
         body.addView(r); return n;
     }
     private void choice(String tag, String label, boolean current, Runnable r) { button(body.findViewWithTag("first") == null && current ? "first" : tag, (current ? "✓  " : "") + label, r); }

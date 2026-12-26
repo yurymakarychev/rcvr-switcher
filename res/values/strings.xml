@@ -46,4 +46,5 @@
   <string name="st_lost">Can\'t reach the receiver, searching again</string>
   <string name="st_fail">This TV refused to switch</string>
   <string name="st_off">Turned off</string>
+  <string name="o_help">Settings says it is allowed, but this page doesn\'t? This TV may have more than one profile and may have saved the permission for another one. Remove the app from the other profile, then allow it again.</string>
 </resources>

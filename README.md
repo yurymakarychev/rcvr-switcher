@@ -41,6 +41,14 @@ The build uses plain Java and the Android command-line tools, without Gradle. `b
 
 This runs the tests and creates `rcvr-switch.apk`. Add a player's address as a second argument to also read its live status.
 
+To install it on a TV with network debugging turned on:
+
+```bash
+adb install --user 0 rcvr-switch.apk
+```
+
+`--user 0` matters on TVs with more than one profile. Without it the app is installed for every profile, and the TV's settings page may save the "Display over other apps" permission for the wrong one.
+
 The first build creates your own signing key (`signing.p12` and `signing.pass`). Back both up and never publish them.
 
 ## Licence
