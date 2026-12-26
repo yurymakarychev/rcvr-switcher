@@ -11,11 +11,11 @@ public final class Tests {
         boolean ok = Objects.equals(got, want); if (!ok) fails++;
         System.out.println((ok ? "ok   " : "FAIL ") + n + (ok ? "" : ": got " + got + ", want " + want));
     }
-    /** Feeds readings: a digit = streaming on that connection, "." = idle, R = reset, A = arm; returns indexes that fired. */
+    /** Feeds readings: a digit = streaming on that connection, "." = idle, R = reset, A = arm, B = TV restarted after connection 7; returns indexes that fired. */
     static String fire(String s) {
         Trigger t = new Trigger(); List<Integer> r = new ArrayList<>();
         for (int i = 0; i < s.length(); i++) { char c = s.charAt(i);
-            if (c == 'R') t.reset(); else if (c == 'A') t.arm(); else if (t.update(c != '.', c == '.' ? "" : "" + c)) r.add(i); }
+            if (c == 'R') t.reset(); else if (c == 'B') t.resume("7"); else if (c == 'A') t.arm(); else if (t.update(c != '.', c == '.' ? "" : "" + c)) r.add(i); }
         return r.toString();
     }
     /** "+app" = came to the front, "*app" = the same, caused by our switch, "-app" = fully hidden, "PS" = protected device turned on, OFF/ON/RESTART = the TV. */
@@ -66,6 +66,9 @@ public final class Tests {
         eq("another phone taking over with a short gap switches once", fire("77.888"), "[3]");
         eq("going back to the first phone switches", fire("778877"), "[2, 4]");
         eq("TV turned on during music is ignored", fire(".7R77"), "[1]");
+        eq("restart: music started before the app was running switches once", fire("B888"), "[1]"); eq("restart: same music playing on is ignored", fire("B777"), "[]");
+        eq("restart: same music, then a new start switches", fire("B77.7"), "[4]"); eq("restart in silence, then music switches", fire("B..8"), "[3]");
+        eq("restart noticed after the first reading still switches", fire("88B888"), "[3]"); eq("restart with the screen off is ignored", fire("BR888"), "[]");
         eq("turned on during music switches once", fire("A777"), "[1]");
         eq("turned on after the first reading still switches", fire("77A777"), "[3]");
         eq("turned on in silence switches for the next music", fire("A..77"), "[3]");

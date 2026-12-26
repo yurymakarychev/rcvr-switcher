@@ -8,6 +8,12 @@ final class Trigger {
     /** Forget everything, e.g. after the TV was off: music already playing must not steal the screen. */
     void reset() { known = false; was = false; last = ""; }
 
+    /**
+     * The TV has just restarted, and Android starts this app up to a minute later. Music that is already playing was
+     * started in that minute if its session isn't the last one seen before the restart.
+     */
+    void resume(String before) { known = true; was = true; last = before; }
+
     /** Someone just turned switching on: music that is already playing counts as new. */
     void arm() { known = true; was = false; }
 

@@ -25,6 +25,7 @@ The app guides you through it, in English or Russian:
 - If you change the input back yourself, the TV stays there until someone starts music again.
 - Sound from the receiver's own inputs, such as the TV or a games console, never counts as music.
 - If the receiver is grouped with other rooms in BluOS or MusicCast, the app never pauses the music, because that would stop it in every room.
+- After a TV restart, Android can take about a minute to start the app. If someone starts AirPlay during that minute, the TV switches as soon as the app is running.
 - Music that was already playing when the TV was turned on doesn't switch the input. Music already playing when you finish setup or turn switching on does.
 - When the music ends, the TV stays on the receiver's input. Open any app to go back.
 - The app reads the player's status and, if you allow it, pauses the music. It never changes the player's settings.

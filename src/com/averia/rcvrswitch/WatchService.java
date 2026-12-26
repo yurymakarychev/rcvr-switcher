@@ -13,10 +13,11 @@ import java.util.*;
 /** Runs while the TV is on: watches the player and switches the TV when music starts. */
 public final class WatchService extends Service {
     static volatile int status = R.string.st_off;
-    private volatile boolean run, armNow, screenChanged, poked;
+    private volatile boolean run, armNow, restarted, screenChanged, poked;
     private volatile HttpURLConnection live;
     private volatile boolean streaming;
     private volatile long holdStatus;
+    private String before; // the last music seen before this service started
     private Screen tv; // guarded by itself
     /** How far the screen's history has been read. Nothing from before the TV started counts: a restart doesn't record what it closed. */
     private long seen = System.currentTimeMillis() - Math.min(SystemClock.elapsedRealtime(), 12 * 3_600_000L);
@@ -32,7 +33,8 @@ public final class WatchService extends Service {
     private Thread worker, leaver;
     private Players search;
 
-    static void start(Context c) { c.startForegroundService(new Intent(c, WatchService.class)); }
+    static void start(Context c) { start(c, false); }
+    static void start(Context c, boolean restarted) { c.startForegroundService(new Intent(c, WatchService.class).putExtra("restarted", restarted)); }
     /** For when someone turns switching on themselves: also switches for music that is already playing. */
     static void startNow(Context c) { c.startForegroundService(new Intent(c, WatchService.class).putExtra("now", true)); }
     static void stop(Context c) { c.stopService(new Intent(c, WatchService.class)); }
@@ -45,6 +47,7 @@ public final class WatchService extends Service {
         // If the player's address changed, find it again by its identity.
         search = new Players(this, x -> { Prefs p = new Prefs(this); if (x.id.equals(p.playerId())) { p.player(x); search.stop(); } });
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF); f.addAction(Intent.ACTION_SCREEN_ON); registerReceiver(screen, f);
+        before = new Prefs(this).p.getString("lastSession", "");
         tv = new Screen(new Prefs(this).p.getString("tvApp", ""));
         TvInputManager m = getSystemService(TvInputManager.class);
         if (m != null) m.registerCallback(ports, new Handler(Looper.getMainLooper()));
@@ -52,7 +55,8 @@ public final class WatchService extends Service {
         worker = new Thread(this::loop, "watch"); worker.start();
         leaver = new Thread(this::watchLeaving, "leaving"); leaver.start();
     }
-    @Override public int onStartCommand(Intent i, int f, int id) { if (i != null && i.getBooleanExtra("now", false)) { armNow = true; poke(); } return START_STICKY; }
+    @Override public int onStartCommand(Intent i, int f, int id) { if (i != null && i.getBooleanExtra("now", false)) { armNow = true; poke(); }
+        if (i != null && i.getBooleanExtra("restarted", false) && !before.isEmpty()) { restarted = true; poke(); } return START_STICKY; }
     @Override public void onDestroy() { run = false; unregisterReceiver(screen);
         TvInputManager m = getSystemService(TvInputManager.class); if (m != null) m.unregisterCallback(ports);
         poke(); worker.interrupt(); leaver.interrupt(); search.stop(); status = R.string.st_off; }
@@ -74,6 +78,7 @@ public final class WatchService extends Service {
             Prefs p = new Prefs(this); long began = SystemClock.elapsedRealtime(), wait;
             if (!p.playerId().equals(watching)) { watching = p.playerId(); t.reset(); etag = ""; }
             if (screenChanged) { screenChanged = false; t.reset(); etag = ""; }
+            if (restarted) { restarted = false; t.resume(before); etag = ""; }
             if (armNow) { armNow = false; t.arm(); etag = ""; }
             if (!pm.isInteractive()) { t.reset(); etag = ""; wait = 5000; }
             else try {
@@ -84,6 +89,7 @@ public final class WatchService extends Service {
                 if (poked) continue;
                 boolean on = r.music, unsure = r.unsure; long now = SystemClock.elapsedRealtime();
                 failures = 0; etag = r.etag; if (!unsure) streaming = on;
+                if (on && !r.session.equals(p.p.getString("lastSession", ""))) p.p.edit().putString("lastSession", r.session).apply();
                 if (!unsure && t.update(on, r.session)) { status = act(); holdStatus = now + 60_000; }
                 else if (!unsure && now > holdStatus) status = on ? R.string.st_play : R.string.st_wait;
                 // A BluOS player answers as soon as something changes; still, never ask more than once a second.

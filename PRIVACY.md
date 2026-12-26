@@ -15,6 +15,7 @@ Effective 26 December 2026. Developer: Yury Makarychev.
 - The player's name, model, identifier and network address
 - The HDMI ports and options you chose
 - Which app shows HDMI inputs on your TV, and when Rcvr Switch last switched the input
+- What kind of source played last, such as AirPlay, and the number the player gave that connection
 
 This stays on the TV. Uninstalling the app or clearing its data deletes it.
 
