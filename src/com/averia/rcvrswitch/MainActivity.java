@@ -32,7 +32,9 @@ public final class MainActivity extends Activity {
             Players.Player old = players.put(x.id, x);
             if (step != 1 || old != null && old.name.equals(x.name)) return;
             redraw();
-            if (!moved) body.getChildAt(3).requestFocus(); // the top player, until the remote is used
+            if (moved) return; // until the remote is used, highlight the saved player, or else the top one
+            View saved = body.findViewWithTag("first");
+            (saved != null ? saved : body.getChildAt(3)).requestFocus();
         });
         step = b != null ? b.getInt("step") : p.ready() ? HOME : p.p.getInt("step", 0);
     }
@@ -84,7 +86,7 @@ public final class MainActivity extends Activity {
         long begun = SystemClock.elapsedRealtime();
         refresh = () -> { if (players.isEmpty() && SystemClock.elapsedRealtime() - begun > 8000) t.setText(R.string.p_none); };
         button("again", getString(R.string.p_again), () -> go(1));
-        nav(0, false);
+        nav(R.string.next, !p.playerId().isEmpty());
     }
     private void port() {
         page(R.string.h_t, R.string.h_b);
@@ -92,7 +94,8 @@ public final class MainActivity extends Activity {
         if (ports.isEmpty()) text(getString(R.string.h_none), 18, 0xFFFFB4A2);
         for (Inputs.Port x : ports)
             choice(x.id, line(x), x.id.equals(p.input()), () -> { p.input(x); go(3); });
-        refresh = this::ifChanged; nav(0, false);
+        boolean chosen = false; for (Inputs.Port x : ports) chosen |= x.id.equals(p.input());
+        refresh = this::ifChanged; nav(R.string.next, chosen);
     }
     private void guard() {
         page(R.string.b_t, R.string.b_b);
