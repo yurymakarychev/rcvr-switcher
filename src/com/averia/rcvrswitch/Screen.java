@@ -17,6 +17,9 @@ final class Screen {
         if (off) { front = ""; known = input = receiver = false; }
     }
 
+    /** The TV was restarted, which closes every screen without recording it. */
+    void restarted() { power(false); power(true); }
+
     /** An app's screen came to the front. Returns true if this completes leaving the input screen. */
     boolean resumed(String app, String screen, long at, long switchedAt, String self) {
         if (screen != null && screen.startsWith("android.service.dreams.")) return false; // screensaver

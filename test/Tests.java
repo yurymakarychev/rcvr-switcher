@@ -18,11 +18,11 @@ public final class Tests {
             if (c == 'R') t.reset(); else if (c == 'A') t.arm(); else if (t.update(c != '.', c == '.' ? "" : "" + c)) r.add(i); }
         return r.toString();
     }
-    /** "+app" = came to the front, "*app" = the same, caused by our switch, "-app" = fully hidden, "PS" = protected device turned on, OFF/ON = the TV. */
+    /** "+app" = came to the front, "*app" = the same, caused by our switch, "-app" = fully hidden, "PS" = protected device turned on, OFF/ON/RESTART = the TV. */
     static Screen screen(String s, List<Integer> left) {
         Screen l = new Screen("tv"); String[] x = s.split(" ");
         for (int i = 0; i < x.length; i++) { String app = x[i].substring(1); char c = x[i].charAt(0); long at = 100_000L * (i + 1);
-            if (x[i].equals("OFF")) l.power(false); else if (x[i].equals("ON")) l.power(true); else if (x[i].equals("PS")) l.protectedTurnedOn();
+            if (x[i].equals("OFF")) l.power(false); else if (x[i].equals("RESTART")) l.restarted(); else if (x[i].equals("ON")) l.power(true); else if (x[i].equals("PS")) l.protectedTurnedOn();
             else if (c == '-' ? l.stopped(app) : l.resumed(app, app.equals("DREAM") ? "android.service.dreams.DreamActivity" : "Main", at, c == '*' ? at - 500 : at - 50_000, "me")) left.add(i); }
         return l;
     }
@@ -119,6 +119,11 @@ public final class Tests {
         eq("console turned on, then Home: switches", blocks("+home *tv -home PS +home -tv"), false);
         eq("nothing known after the TV was turned on: play safe", blocks("+home OFF -home ON"), true);
         eq("TV turned on to the console: protected", blocks("+home OFF +tv ON"), true);
+        eq("without the restart it would block, as it did on the real TV", blocks("+home *tv -home +fallback PS ON +home -fallback"), true);
+        eq("TV restarted from the receiver to Home: switches", blocks("+home *tv -home RESTART +fallback PS ON +home -fallback"), false);
+        eq("TV restarted from the console to Home: switches", blocks("+home +tv -home RESTART +fallback PS ON +home -fallback"), false);
+        eq("TV restarted to the console: protected", blocks("+home RESTART +fallback PS ON +home -fallback +tv -home"), true);
+        eq("restart is not leaving", leave("+home *tv -home RESTART +fallback ON +home -fallback"), "[]"); eq("Home after a restart: left", leave("RESTART +home ON *tv -home +home -tv"), "[6]");
         eq("TV turned on to Home: switches", blocks("+tv OFF -tv +home ON"), false);
         // A made-up reply in the players' format: one player, one server record that must be skipped.
         java.io.ByteArrayOutputStream m = new java.io.ByteArrayOutputStream();

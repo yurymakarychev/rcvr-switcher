@@ -18,7 +18,8 @@ public final class WatchService extends Service {
     private volatile boolean streaming;
     private volatile long holdStatus;
     private Screen tv; // guarded by itself
-    private long seen = System.currentTimeMillis() - 12 * 3_600_000L;
+    /** How far the screen's history has been read. Nothing from before the TV started counts: a restart doesn't record what it closed. */
+    private long seen = System.currentTimeMillis() - Math.min(SystemClock.elapsedRealtime(), 12 * 3_600_000L);
     private final TvInputManager.TvInputCallback ports = new TvInputManager.TvInputCallback() {
         @Override public void onInputStateChanged(String id, int state) {
             if (state == TvInputManager.INPUT_STATE_CONNECTED && new Prefs(WatchService.this).guarded().contains(id))
@@ -116,6 +117,7 @@ public final class WatchService extends Service {
                 if (e.getEventType() == UsageEvents.Event.ACTIVITY_RESUMED)
                     left = tv.resumed(e.getPackageName(), e.getClassName(), e.getTimeStamp(), switched, getPackageName());
                 else if (e.getEventType() == UsageEvents.Event.ACTIVITY_STOPPED) left |= tv.stopped(e.getPackageName());
+                else if (e.getEventType() == UsageEvents.Event.DEVICE_SHUTDOWN) { tv.restarted(); left = false; } // in case the clock was wrong at startup
                 else if (e.getEventType() == UsageEvents.Event.SCREEN_INTERACTIVE) tv.power(true);
                 else if (e.getEventType() == UsageEvents.Event.SCREEN_NON_INTERACTIVE) { tv.power(false); left = false; }
             }
