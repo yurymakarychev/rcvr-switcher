@@ -13,6 +13,7 @@ The questions in Play Console may be worded differently. Check each answer befor
 | Sign-in needed for review | No, but the reviewer needs a BluOS player. See "Note for the reviewer" |
 | Privacy policy | https://github.com/yurymakarychev/rcvr-switcher/blob/main/PRIVACY.md |
 | Contact email shown to users | ceo@averia.com |
+| Demo video | https://youtube.com/shorts/Wy5XgmyWfY0 |
 | Release type | Android TV |
 
 ## Foreground service: "special use"
@@ -31,7 +32,11 @@ Optional. The app reads which app came to or left the screen for two features th
 
 The app needs a BluOS audio player (for example from NAD or Bluesound) on the same network, connected to the TV by HDMI. Without one, setup stops at "Choose your receiver". The video shows the complete flow.
 
-## Video to film (about 60 seconds, phone camera is fine)
+## Video
+
+Published: https://youtube.com/shorts/Wy5XgmyWfY0
+
+It should show these steps:
 
 Film the TV and the phone together, without other people or private information in view.
 
@@ -42,4 +47,4 @@ Film the TV and the phone together, without other people or private information 
 5. Show the games console on the screen, then start AirPlay. The message appears and the game stays on the screen.
 6. Open Rcvr Switch and turn "Switch when music starts" off.
 
-Upload the video to YouTube as "unlisted" and paste its link into the form.
+Paste the link into the form.

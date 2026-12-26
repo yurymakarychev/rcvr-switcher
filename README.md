@@ -2,6 +2,8 @@
 
 An Android TV app that switches the TV to your receiver's HDMI port when someone plays music on it, so you see and hear the music without touching the TV remote.
 
+**[Watch it work](https://youtube.com/shorts/Wy5XgmyWfY0)** (under 2 minutes)
+
 It reacts to anything the receiver plays through BluOS: AirPlay, Spotify, TIDAL, Bluetooth, radio or music from the BluOS app. It works with receivers and players that use BluOS and send a picture to the TV by HDMI, such as the NAD T 778.
 
 **Yamaha MusicCast receivers (experimental):** support follows Yamaha's published specification and has only been tested against a simulated receiver. If you have one, please [tell us how it works](https://github.com/yurymakarychev/rcvr-switcher/issues). There is no account, key or password, and nothing leaves your home network.
