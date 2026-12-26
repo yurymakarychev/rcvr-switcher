@@ -42,3 +42,7 @@ The build uses plain Java and the Android command-line tools, without Gradle. `b
 This runs the tests and creates `nad-tv-switch.apk`. Add a player's address as a second argument to also read its live status.
 
 The first build creates your own signing key (`signing.p12` and `signing.pass`). Back both up and never publish them.
+
+## Licence
+
+[MIT](LICENSE)
