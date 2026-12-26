@@ -12,8 +12,8 @@ final class Trigger {
     void arm() { known = true; was = false; }
 
     /**
-     * Feed one reading; returns true exactly once each time music starts. The player numbers its AirPlay
-     * connections, so one phone taking over from another is noticed even without a pause between them.
+     * Feed one reading; returns true exactly once each time music starts. The session changes with the source, and
+     * with each AirPlay connection, so one phone taking over from another is noticed even without a pause between them.
      */
     boolean update(boolean streaming, String session) {
         boolean fire = known && streaming && (!was || !session.equals(last));

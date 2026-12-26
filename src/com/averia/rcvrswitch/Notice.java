@@ -12,8 +12,8 @@ import android.widget.*;
 final class Notice {
     private static final Handler UI = new Handler(Looper.getMainLooper());
 
-    static void busy(Context c, String device, String input) {
-        show(c, c.getString(R.string.n_t), c.getString(R.string.n_b, device, input));
+    static void busy(Context c, String device, boolean otherRooms) {
+        show(c, c.getString(R.string.n_t), c.getString(otherRooms ? R.string.n_g : R.string.n_b, device));
     }
     static void show(Context context, String title, String text) {
         Context c = context.getApplicationContext();

@@ -45,20 +45,29 @@ public final class Tests {
         eq("TV off after turning on forgets it", fire("AR777"), "[]");
 
         String air = "<status><service>AirPlay</service><state>stream</state></status>";
-        eq("AirPlay detected", Net.isAirPlay(air), true);
-        eq("stopped is not AirPlay", Net.isAirPlay("<status><state>stop</state></status>"), false);
-        eq("paused is not playing", Net.isAirPlay(air.replace("stream", "pause")), false);
-        eq("other service ignored", Net.isAirPlay(air.replace("AirPlay", "Capture")), false);
+        eq("AirPlay is music", Net.isMusic(air), true);
+        eq("stopped is not music", Net.isMusic("<status><state>stop</state></status>"), false);
+        eq("paused is not playing", Net.isMusic(air.replace("stream", "pause")), false);
+        String spot = "<status><service>Spotify</service><song>3</song><state>play</state><streamUrl>Spotify:track:1</streamUrl></status>";
+        eq("Spotify is music", Net.isMusic(spot), true); eq("next song is the same source", Net.session(spot).equals(Net.session(spot.replace("track:1", "track:2").replace(">3<", ">4<"))), true);
+        eq("another service is another source", Net.session(spot).equals(Net.session(spot.replace("<service>Spotify", "<service>Tidal"))), false);
+        eq("play queue is music", Net.isMusic("<status><service>LocalMusic</service><state>play</state></status>"), true); eq("paused Spotify is not playing", Net.isMusic(spot.replace("play<", "pause<")), false);
+        String in = "<status><service>Capture</service><state>stream</state><streamUrl>Capture:hw:imxspdif,0/1/25/2?id=input1</streamUrl></status>";
+        eq("sound from an input is not music", Net.isMusic(in), false); eq("input without a service name is not music", Net.isMusic(in.replace("<service>Capture</service>", "")), false);
+        eq("Bluetooth is music", Net.isMusic(in.replace("hw:imxspdif,0/1/25/2?id=input1", "bluez:bluetooth")), true);
+        eq("connecting is neither", Net.isConnecting(spot.replace(">play<", ">connecting<")) && !Net.isMusic(spot.replace(">play<", ">connecting<")), true); eq("playing is not connecting", Net.isConnecting(spot), false);
+        eq("on its own", Net.isGrouped("<SyncStatus name=\"Living room\"><externalSource id=\"6\"></externalSource></SyncStatus>"), false);
+        eq("leads a group", Net.isGrouped("<SyncStatus><slave port=\"11000\" id=\"x\"/></SyncStatus>"), true); eq("follows a group", Net.isGrouped("<SyncStatus><master port=\"11000\">x</master></SyncStatus>"), true);
         HttpServer h = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         String[] reply = {air}; int[] code = {200}; String[] asked = {null};
         h.createContext("/Status", x -> { asked[0] = x.getRequestURI().getQuery(); byte[] o = reply[0].getBytes(StandardCharsets.UTF_8);
             x.sendResponseHeaders(code[0], o.length); x.getResponseBody().write(o); x.close(); });
         h.start(); int port = h.getAddress().getPort();
-        eq("reads a player", Net.isAirPlay(Net.status("127.0.0.1", port)), true);
+        eq("reads a player", Net.isMusic(Net.status("127.0.0.1", port)), true);
         reply[0] = "<html>router</html>"; eq("other device is an error, not silence", failsToRead(port), true);
         reply[0] = air; code[0] = 500; eq("server error is an error, not silence", failsToRead(port), true);
         code[0] = 200; reply[0] = "<status etag=\"ab12\"><service>AirPlay</service><state>stream</state><streamUrl>AirPlay:airplay_pcm01:pcm/44100/16/2/8</streamUrl></status>";
-        eq("connection number", Net.session(reply[0]), "8"); eq("no connection number", Net.session(air), "");
+        eq("connection number", Net.session(reply[0]), "AirPlay8"); eq("no connection number", Net.session(air), "AirPlay");
         eq("etag", Net.etag(reply[0]), "ab12"); eq("no etag", Net.etag(air), "");
         Net.status("127.0.0.1", port, "ab12", 15, c -> { }); eq("asks to be told about changes", asked[0], "timeout=15&etag=ab12");
         Net.status("127.0.0.1", port); eq("plain question without etag", asked[0], null);
@@ -94,7 +103,7 @@ public final class Tests {
         boolean safe = true; for (int k = 0; k < msg.length; k++) try { Lsdp.parse(msg, k); byte[] bad = msg.clone(); bad[k] = (byte) 255; Lsdp.parse(bad, bad.length); } catch (RuntimeException e) { safe = false; }
         eq("damaged replies never crash", safe, true);
         if (a.length > 0) try { String s = Net.status(a[0], 11000);
-            System.out.println("live NAD: service=" + Net.tag(s, "service") + " state=" + Net.tag(s, "state") + " airplay=" + Net.isAirPlay(s));
+            System.out.println("live NAD: service=" + Net.tag(s, "service") + " state=" + Net.tag(s, "state") + " airplay=" + Net.isMusic(s));
         } catch (Exception e) { fails++; System.out.println("FAIL live NAD: " + e); }
         System.out.println(fails == 0 ? "ALL PASSED" : fails + " FAILED"); System.exit(fails == 0 ? 0 : 1);
     }

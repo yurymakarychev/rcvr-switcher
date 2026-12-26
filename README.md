@@ -1,8 +1,8 @@
 # Rcvr Switch
 
-An Android TV app that switches the TV to your receiver's HDMI port when someone starts AirPlay to it, so you see and hear the music without touching the TV remote.
+An Android TV app that switches the TV to your receiver's HDMI port when someone plays music on it, so you see and hear the music without touching the TV remote.
 
-It works with receivers and players that use BluOS, such as the NAD T 778. There is no account, key or password, and nothing leaves your home network.
+It reacts to anything the receiver plays through BluOS: AirPlay, Spotify, TIDAL, Bluetooth, radio or music from the BluOS app. It works with receivers and players that use BluOS and send a picture to the TV by HDMI, such as the NAD T 778. There is no account, key or password, and nothing leaves your home network.
 
 > Early version. It has been tried on one TV (Sony A80J, Android 12) with one receiver (NAD T 778). Not affiliated with NAD, Bluesound or Sony.
 
@@ -21,6 +21,8 @@ The app guides you through it, in English or Russian:
 
 - The TV switches as soon as music starts, resumes after a pause, or moves to another phone or computer.
 - If you change the input back yourself, the TV stays there until someone starts music again.
+- Sound from the receiver's own inputs, such as the TV or a games console, never counts as music.
+- If the receiver is grouped with other rooms in BluOS, the app never pauses the music, because that would stop it in every room.
 - Music that was already playing when the TV was turned on doesn't switch the input. Music already playing when you finish setup or turn switching on does.
 - When the music ends, the TV stays on the receiver's input. Open any app to go back.
 - The app reads the player's status and, if you allow it, pauses the music. It never changes the player's settings.

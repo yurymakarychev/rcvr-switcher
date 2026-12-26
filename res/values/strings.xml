@@ -7,7 +7,7 @@
   <string name="finish">Finish</string>
   <string name="step">Step %1$d of %2$d</string>
   <string name="w_t">Music starts, the TV follows</string>
-  <string name="w_b">When someone starts AirPlay to your receiver, this app switches the TV to the receiver\'s HDMI port, so you see and hear the music.\n\nIt switches as soon as music starts. If you go back to something else on the TV, it stays there until someone starts music again.\n\nIt works with receivers and players that use BluOS, such as NAD. No account, key or password is needed, and everything stays on your home network.</string>
+  <string name="w_b">When someone plays music on your receiver, this app switches the TV to the receiver\'s HDMI port, so you see and hear the music.\n\nIt switches as soon as music starts. If you go back to something else on the TV, it stays there until someone starts music again.\n\nAirPlay, Spotify, TIDAL, Bluetooth and the BluOS app all work, on receivers and players that use BluOS, such as NAD. No account, key or password is needed, and everything stays on your home network.</string>
   <string name="p_t">Choose your receiver</string>
   <string name="p_b">Pick the one connected to this TV by HDMI. It must be on the same home network as the TV.</string>
   <string name="p_search">Searching your network…</string>
@@ -52,4 +52,5 @@
   <string name="m_pause">Pause music when leaving the receiver\'s screen</string>
   <string name="st_paused">Paused the music: the receiver\'s screen was left</string>
   <string name="m_privacy">Rcvr Switch collects no data. Privacy policy: github.com/yurymakarychev/rcvr-switcher/blob/main/PRIVACY.md</string>
+  <string name="n_g">%1$s is on the screen, so the TV didn\'t switch. The music keeps playing, because it is also playing in other rooms.</string>
 </resources>
