@@ -1,6 +1,6 @@
 # Privacy policy for Rcvr Switch
 
-Effective 26 December 2026. Developer: Yury Makarychev.
+Effective 26 December 2026. Developer: Averia Electronics, Inc. ([averia.com](https://averia.com)).
 
 **Rcvr Switch does not collect, share or sell any personal data.** It has no accounts, ads or analytics, and it sends nothing over the internet.
 
@@ -31,4 +31,4 @@ The app is not aimed at children and collects no data from anyone.
 
 ## Changes and questions
 
-Changes to this policy are published on this page. For questions, open an issue at https://github.com/yurymakarychev/rcvr-switcher/issues. Issues are public, so please don't include personal details.
+Changes to this policy are published on this page. For questions, open an issue at https://github.com/yurymakarychev/rcvr-switcher/issues. Issues are public, so please don't include personal details. To ask privately, contact Averia through [averia.com](https://averia.com).
