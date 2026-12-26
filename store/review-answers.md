@@ -12,6 +12,7 @@ The questions in Play Console may be worded differently. Check each answer befor
 | Data collected or shared (Data safety) | None |
 | Sign-in needed for review | No, but the reviewer needs a BluOS player. See "Note for the reviewer" |
 | Privacy policy | https://github.com/yurymakarychev/rcvr-switcher/blob/main/PRIVACY.md |
+| Contact email shown to users | ceo@averia.com |
 | Release type | Android TV |
 
 ## Foreground service: "special use"

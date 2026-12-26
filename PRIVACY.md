@@ -31,4 +31,4 @@ The app is not aimed at children and collects no data from anyone.
 
 ## Changes and questions
 
-Changes to this policy are published on this page. For questions, open an issue at https://github.com/yurymakarychev/rcvr-switcher/issues. Issues are public, so please don't include personal details. To ask privately, contact Averia through [averia.com](https://averia.com).
+Changes to this policy are published on this page. For questions or problems, email [ceo@averia.com](mailto:ceo@averia.com).

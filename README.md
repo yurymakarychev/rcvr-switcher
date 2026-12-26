@@ -62,6 +62,10 @@ To make the app bundle for Google Play, put Google's `bundletool.jar` in `bundle
 
 The first build creates your own signing key (`signing.p12` and `signing.pass`). Back both up and never publish them.
 
+## Problems or questions
+
+Email [ceo@averia.com](mailto:ceo@averia.com), or [open an issue](https://github.com/yurymakarychev/rcvr-switcher/issues) if it can be public.
+
 ## Privacy
 
 The app collects no data. See the [privacy policy](PRIVACY.md).

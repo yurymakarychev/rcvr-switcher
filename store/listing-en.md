@@ -31,4 +31,7 @@ PERMISSIONS
 • Display over other apps: to switch the input while you use another app, and to show the message
 • Usage access (optional): to see when a protected device is on the screen and when you leave the receiver's screen
 
+PROBLEMS OR QUESTIONS
+Email ceo@averia.com
+
 Rcvr Switch is an independent app. It is not affiliated with or endorsed by Apple, Bluesound, NAD, Spotify, TIDAL or any TV maker. AirPlay is a trademark of Apple Inc. BluOS, NAD, Spotify and TIDAL are trademarks of their owners.
