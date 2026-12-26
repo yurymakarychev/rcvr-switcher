@@ -17,7 +17,7 @@
   <string name="h_b">Choose the TV port the receiver\'s cable goes into. It is usually labelled ARC or eARC.</string>
   <string name="h_none">This TV doesn\'t let apps see its HDMI ports, so the app can\'t work here.</string>
   <string name="b_t">What should never be interrupted?</string>
-  <string name="b_b">Tick a port, for example a games console. While that device is on, the TV won\'t switch and a small message appears instead.\n\nThe state shown is live. If a device says On even when it is off, don\'t tick it.</string>
+  <string name="b_b">Tick a port, for example a games console. While that device is on the screen, the TV won\'t switch. A small message appears instead and the music is paused.\n\nThe state shown is live. If a device says On even when it is off, don\'t tick it.</string>
   <string name="s_on">On</string>
   <string name="s_standby">Standby</string>
   <string name="s_off">Not connected</string>
@@ -36,19 +36,19 @@
   <string name="m_sum">Receiver: %1$s\nSwitches to: %2$s\nNever interrupts: %3$s</string>
   <string name="none">nothing</string>
   <string name="n_t">Someone is streaming music</string>
-  <string name="n_b">%1$s is on, so the TV didn\'t switch. To listen, choose %2$s.</string>
+  <string name="n_b">%1$s is on the screen, so the TV didn\'t switch and the music was paused. To listen, press Home on the TV remote and start the music again.</string>
   <string name="n_run">Watching for music</string>
   <string name="st_wait">Waiting for music</string>
   <string name="st_play">Music is playing</string>
   <string name="st_sw">Switched to the receiver</string>
-  <string name="st_skip">Didn\'t switch: a protected device is on</string>
+  <string name="st_skip">Didn\'t switch: a protected device is on the screen</string>
   <string name="st_perm">Can\'t switch: permission is missing</string>
   <string name="st_lost">Can\'t reach the receiver, searching again</string>
   <string name="st_fail">This TV refused to switch</string>
   <string name="st_off">Turned off</string>
   <string name="o_help">Settings says it is allowed, but this page doesn\'t? This TV may have more than one profile and may have saved the permission for another one. Remove the app from the other profile, then allow it again.</string>
-  <string name="q_t">Pause the music when you leave?</string>
-  <string name="q_b">Optional. When someone leaves the receiver\'s screen, for example by pressing Home, the app can pause the music so it doesn\'t play over the TV.\n\nFor this, open settings and turn on Usage access for Rcvr Switch. It lets the app see which app is on the screen. The app uses it only for this, and keeps or sends nothing.</string>
+  <string name="q_t">Let the app see what\'s on the screen</string>
+  <string name="q_b">Recommended. Open settings and turn on Usage access for Rcvr Switch. Then the app can:\n\n•  protect a device only while it is on the screen, not whenever it is turned on\n•  pause the music when someone leaves the receiver\'s screen, for example by pressing Home\n\nThe app uses this only here on the TV and sends nothing.</string>
   <string name="m_pause">Pause music when leaving the receiver\'s screen</string>
   <string name="st_paused">Paused the music: the receiver\'s screen was left</string>
 </resources>

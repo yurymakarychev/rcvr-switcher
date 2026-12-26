@@ -3,6 +3,7 @@ package com.averia.rcvrswitch;
 import android.app.*;
 import android.app.usage.*;
 import android.content.*;
+import android.media.tv.TvInputManager;
 import android.os.*;
 import android.provider.Settings;
 import java.io.IOException;
@@ -14,10 +15,18 @@ public final class WatchService extends Service {
     static volatile int status = R.string.st_off;
     private volatile boolean run, armNow, screenChanged, poked;
     private volatile HttpURLConnection live;
-    private volatile boolean streaming, screenFlipped;
+    private volatile boolean streaming;
     private volatile long holdStatus;
+    private Screen tv; // guarded by itself
+    private long seen = System.currentTimeMillis() - 12 * 3_600_000L;
+    private final TvInputManager.TvInputCallback ports = new TvInputManager.TvInputCallback() {
+        @Override public void onInputStateChanged(String id, int state) {
+            if (state == TvInputManager.INPUT_STATE_CONNECTED && new Prefs(WatchService.this).guarded().contains(id))
+                synchronized (tv) { tv.protectedTurnedOn(); }
+        }
+    };
     private final BroadcastReceiver screen = new BroadcastReceiver() {
-        @Override public void onReceive(Context c, Intent i) { screenChanged = screenFlipped = true; poke(); }
+        @Override public void onReceive(Context c, Intent i) { screenChanged = true; poke(); }
     };
     private Thread worker, leaver;
     private Players search;
@@ -35,12 +44,17 @@ public final class WatchService extends Service {
         // If the player's address changed, find it again by its identity.
         search = new Players(this, x -> { Prefs p = new Prefs(this); if (x.id.equals(p.playerId())) { p.player(x); search.stop(); } });
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF); f.addAction(Intent.ACTION_SCREEN_ON); registerReceiver(screen, f);
+        tv = new Screen(new Prefs(this).p.getString("tvApp", ""));
+        TvInputManager m = getSystemService(TvInputManager.class);
+        if (m != null) m.registerCallback(ports, new Handler(Looper.getMainLooper()));
         run = true;
         worker = new Thread(this::loop, "watch"); worker.start();
         leaver = new Thread(this::watchLeaving, "leaving"); leaver.start();
     }
     @Override public int onStartCommand(Intent i, int f, int id) { if (i != null && i.getBooleanExtra("now", false)) { armNow = true; poke(); } return START_STICKY; }
-    @Override public void onDestroy() { run = false; unregisterReceiver(screen); poke(); worker.interrupt(); leaver.interrupt(); search.stop(); status = R.string.st_off; }
+    @Override public void onDestroy() { run = false; unregisterReceiver(screen);
+        TvInputManager m = getSystemService(TvInputManager.class); if (m != null) m.unregisterCallback(ports);
+        poke(); worker.interrupt(); leaver.interrupt(); search.stop(); status = R.string.st_off; }
     @Override public IBinder onBind(Intent i) { return null; }
 
     /** Something changed on our side: stop waiting for the player and look again now. */
@@ -67,7 +81,7 @@ public final class WatchService extends Service {
                 if (poked) continue;
                 boolean on = Net.isAirPlay(xml); long now = SystemClock.elapsedRealtime();
                 failures = 0; etag = Net.etag(xml); streaming = on;
-                if (t.update(on, Net.session(xml))) { status = act(this); holdStatus = now + 60_000; }
+                if (t.update(on, Net.session(xml))) { status = act(); holdStatus = now + 60_000; }
                 else if (now > holdStatus) status = on ? R.string.st_play : R.string.st_wait;
                 // The player answers as soon as something changes; still, never ask more than once a second.
                 wait = etag.isEmpty() ? 2000 : Math.max(0, began + 1000 - now);
@@ -88,40 +102,56 @@ public final class WatchService extends Service {
             android.os.Process.myUid(), c.getPackageName()) == AppOpsManager.MODE_ALLOWED;
     }
 
-    /** Pauses the music when someone leaves the receiver's screen: the TV's own sound is about to replace it. */
-    private void watchLeaving() {
-        UsageStatsManager usage = getSystemService(UsageStatsManager.class);
-        PowerManager pm = getSystemService(PowerManager.class);
-        Prefs p = new Prefs(this); Leaving l = new Leaving(p.p.getString("tvApp", ""));
-        long from = System.currentTimeMillis() - 3_600_000; boolean catchUp = true; // first pass only learns
-        while (run) {
-            if (screenFlipped) { screenFlipped = false; l.reset(); }
-            long wait = 2000;
-            if (p.pause() && pm.isInteractive() && canSeeLeaving(this)) {
-                long now = System.currentTimeMillis(), switched = p.p.getLong("switchedAt", Long.MAX_VALUE - 10_000); boolean left = false;
-                UsageEvents events = usage.queryEvents(Math.min(from, now), now + 1000); UsageEvents.Event e = new UsageEvents.Event();
-                while (events != null && events.getNextEvent(e)) {
-                    from = e.getTimeStamp() + 1; String app = e.getPackageName();
-                    if (e.getEventType() == UsageEvents.Event.ACTIVITY_RESUMED) {
-                        String known = l.tvApp; l.shown(app, e.getClassName(), e.getTimeStamp(), switched, getPackageName());
-                        if (!known.equals(l.tvApp)) p.p.edit().putString("tvApp", l.tvApp).apply();
-                        left = l.resumed(app, e.getClassName());
-                    } else if (e.getEventType() == UsageEvents.Event.ACTIVITY_STOPPED) left |= l.stopped(app);
-                }
-                if (left && !catchUp && streaming && !screenFlipped) try {
-                    Net.pause(p.host(), p.port()); status = R.string.st_paused; holdStatus = SystemClock.elapsedRealtime() + 60_000;
-                } catch (IOException ignored) { }
-                catchUp = false; wait = streaming ? 300 : 1000;
-            } else { from = System.currentTimeMillis(); l.reset(); }
-            try { Thread.sleep(wait); } catch (InterruptedException x) { if (!run) return; }
+    /** Reads what has appeared on the screen since the last look. Returns true if the TV's input screen was left. */
+    private boolean look() {
+        synchronized (tv) {
+            SharedPreferences saved = new Prefs(this).p;
+            long now = System.currentTimeMillis(), switched = saved.getLong("switchedAt", Long.MAX_VALUE); boolean left = false;
+            UsageEvents events = getSystemService(UsageStatsManager.class).queryEvents(Math.min(seen, now), now + 1000);
+            UsageEvents.Event e = new UsageEvents.Event(); String before = tv.inputApp;
+            while (events != null && events.getNextEvent(e)) {
+                seen = e.getTimeStamp() + 1;
+                if (e.getEventType() == UsageEvents.Event.ACTIVITY_RESUMED)
+                    left = tv.resumed(e.getPackageName(), e.getClassName(), e.getTimeStamp(), switched, getPackageName());
+                else if (e.getEventType() == UsageEvents.Event.ACTIVITY_STOPPED) left |= tv.stopped(e.getPackageName());
+                else if (e.getEventType() == UsageEvents.Event.SCREEN_INTERACTIVE) tv.power(true);
+                else if (e.getEventType() == UsageEvents.Event.SCREEN_NON_INTERACTIVE) { tv.power(false); left = false; }
+            }
+            if (!before.equals(tv.inputApp)) saved.edit().putString("tvApp", tv.inputApp).apply();
+            return left;
         }
     }
 
-    /** Music started: switch, unless a protected device is on. */
-    static int act(Context c) {
-        Prefs p = new Prefs(c); Set<String> g = p.guarded();
-        for (Inputs.Port x : Inputs.all(c)) if (g.contains(x.id) && x.on()) { Notice.busy(c, x.label, p.inputName()); return R.string.st_skip; }
-        if (!Settings.canDrawOverlays(c)) return R.string.st_perm;
-        return Inputs.show(c, p.input()) ? R.string.st_sw : R.string.st_fail;
+    /** Pauses the music when someone leaves the receiver's screen: the TV's own sound is about to replace it. */
+    private void watchLeaving() {
+        PowerManager pm = getSystemService(PowerManager.class);
+        Prefs p = new Prefs(this); boolean catchUp = true; // the first look only learns what is on screen now
+        while (run) {
+            long wait = 2000;
+            if (pm.isInteractive() && canSeeLeaving(this)) {
+                if (look() && !catchUp && p.pause() && streaming) pauseMusic(R.string.st_paused);
+                catchUp = false; wait = streaming ? 300 : 1000;
+            }
+            try { Thread.sleep(wait); } catch (InterruptedException x) { if (!run) return; }
+        }
+    }
+    private void pauseMusic(int why) {
+        Prefs p = new Prefs(this);
+        try { Net.pause(p.host(), p.port()); } catch (IOException e) { return; }
+        status = why; holdStatus = SystemClock.elapsedRealtime() + 60_000;
+    }
+
+    /** Music started: switch, unless a protected device is on the screen. Then show a message and pause the music. */
+    private int act() {
+        Prefs p = new Prefs(this); Set<String> g = p.guarded(); Inputs.Port on = null;
+        for (Inputs.Port x : Inputs.all(this)) if (g.contains(x.id) && x.on()) { on = x; break; }
+        if (on != null) {
+            boolean sees = canSeeLeaving(this), block;
+            if (sees) look();
+            synchronized (tv) { block = !sees || tv.mayShowProtected(); }
+            if (block) { Notice.busy(this, on.label, p.inputName()); pauseMusic(R.string.st_skip); return R.string.st_skip; }
+        }
+        if (!Settings.canDrawOverlays(this)) return R.string.st_perm;
+        return Inputs.show(this, p.input()) ? R.string.st_sw : R.string.st_fail;
     }
 }

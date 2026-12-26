@@ -1,0 +1,43 @@
+package com.averia.rcvrswitch;
+
+/** Follows what is on the TV's screen. No Android code, so it can be tested on a computer. */
+final class Screen {
+    /** How soon after our switch the TV's input screen must appear to count as caused by it. */
+    private static final long SWITCH_MS = 3000;
+    /** The app that shows HDMI inputs; it differs between TV brands, so it is learned from our own switches. */
+    String inputApp;
+    private String front = "";
+    private boolean covered, known, input, receiver, off;
+
+    Screen(String inputApp) { this.inputApp = inputApp; }
+
+    /** The TV was turned off or on. TVs open and close screens on their own while off; that is not leaving. */
+    void power(boolean on) {
+        off = !on; covered = false;
+        if (off) { front = ""; known = input = receiver = false; }
+    }
+
+    /** An app's screen came to the front. Returns true if this completes leaving the input screen. */
+    boolean resumed(String app, String screen, long at, long switchedAt, String self) {
+        if (screen != null && screen.startsWith("android.service.dreams.")) return false; // screensaver
+        boolean ours = at >= switchedAt && at - switchedAt <= SWITCH_MS;
+        if (ours && !app.equals(self)) inputApp = app;
+        front = app;
+        boolean isInput = app.equals(inputApp), left = covered && !isInput;
+        covered = false;
+        if (isInput) { known = input = true; receiver = ours; }
+        else if (left || !input) { known = !inputApp.isEmpty(); input = false; } // else it may be a small panel on top
+        return left && !off;
+    }
+    /** An app's screen is fully hidden; a small panel on top of it doesn't count. Returns true if the input was left. */
+    boolean stopped(String app) {
+        if (inputApp.isEmpty() || !app.equals(inputApp)) return false;
+        if (front.isEmpty() || front.equals(inputApp)) { covered = !off; return false; }
+        known = true; input = false; return !off;
+    }
+    /** A protected device was just turned on. TVs then show it, also when the receiver was on screen. */
+    void protectedTurnedOn() { receiver = false; }
+
+    /** Whether a protected device that is on may be on the screen. If that can't be known, assume so. */
+    boolean mayShowProtected() { return !known || input && !receiver; }
+}

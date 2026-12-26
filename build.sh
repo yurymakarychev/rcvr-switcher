@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"; T="$1"; export JAVA_HOME="$(echo "$T"/jdk/*/Contents/Home)"; export PATH="$JAVA_HOME/bin:$PATH"
 B="$(echo "$T"/bt/*)"; A="$(echo "$T"/pf34/android-34/android.jar)"; O="$T/out"; rm -rf "$O"; mkdir -p "$O/t" "$O/c" "$O/d"
-( javac -Xlint:all -d "$O/t" src/com/averia/rcvrswitch/{Trigger,Net,Lsdp,Leaving}.java test/Tests.java && java -cp "$O/t" com.averia.rcvrswitch.Tests ${2:-} ) & TEST=$!
+( javac -Xlint:all -d "$O/t" src/com/averia/rcvrswitch/{Trigger,Net,Lsdp,Screen}.java test/Tests.java && java -cp "$O/t" com.averia.rcvrswitch.Tests ${2:-} ) & TEST=$!
 "$B/aapt2" compile --dir res -o "$O/res.zip"
 "$B/aapt2" link -I "$A" --manifest AndroidManifest.xml --java "$O/gen" -o "$O/base.apk" "$O/res.zip"
 javac -source 11 -target 11 -Xlint:-options -cp "$A" -d "$O/c" src/com/averia/rcvrswitch/*.java "$O"/gen/com/averia/rcvrswitch/R.java

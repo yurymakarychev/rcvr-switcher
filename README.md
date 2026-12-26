@@ -12,9 +12,9 @@ The app guides you through it, in English or Russian:
 
 1. **Choose your receiver.** The app finds BluOS players on your network.
 2. **Choose the HDMI port** the receiver is connected to.
-3. **Choose what should never be interrupted**, for example the port with a games console. While that device is on, the TV doesn't switch and a small message appears instead.
+3. **Choose what should never be interrupted**, for example the port with a games console. While that device is on the screen, the TV doesn't switch: a small message appears and the music is paused.
 4. **Allow "Display over other apps".** Android needs this so the app can switch the input while you watch something else, and show its message.
-5. **Pause the music when you leave (optional).** With "Usage access", the app sees when someone leaves the receiver's screen and pauses the music.
+5. **Allow "Usage access" (recommended).** It lets the app see when a protected device is on the screen, and pause the music when someone leaves the receiver's screen. Without it, a protected device blocks switching whenever it is turned on.
 6. **Try it.**
 
 ## Good to know
@@ -25,6 +25,8 @@ The app guides you through it, in English or Russian:
 - When the music ends, the TV stays on the receiver's input. Open any app to go back.
 - The app reads the player's status and, if you allow it, pauses the music. It never changes the player's settings.
 - Turning the TV off doesn't pause the music.
+- Pausing, and protecting a device only while it is on the screen, need Android 10 or newer.
+- Android doesn't tell apps which HDMI port is showing. If a protected device is on and you choose an HDMI port yourself, the app assumes it is the protected one. Press Home and start the music again to listen.
 - Some devices report "on" even when they are off. The setup screen shows the live state, so you can check before protecting a port.
 
 ## Building
