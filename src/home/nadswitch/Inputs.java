@@ -1,0 +1,46 @@
+package home.nadswitch;
+
+import android.content.*;
+import android.media.tv.*;
+import java.util.*;
+
+/** The TV's HDMI ports, as reported by Android itself, and switching between them. */
+final class Inputs {
+    static final class Port {
+        final String id, label; final int state;
+        Port(String id, String label, int state) { this.id = id; this.label = label; this.state = state; }
+        boolean on() { return state == TvInputManager.INPUT_STATE_CONNECTED; }
+        int stateText() {
+            return on() ? R.string.s_on : state == TvInputManager.INPUT_STATE_CONNECTED_STANDBY ? R.string.s_standby : R.string.s_off;
+        }
+    }
+    static List<Port> all(Context c) {
+        List<Port> out = new ArrayList<>();
+        TvInputManager m = c.getSystemService(TvInputManager.class);
+        if (m == null) return out;
+        Map<String, String> devices = new HashMap<>();
+        List<TvInputInfo> list = m.getTvInputList();
+        for (TvInputInfo i : list) if (i.getParentId() != null) devices.put(i.getParentId(), String.valueOf(i.loadLabel(c)));
+        for (TvInputInfo i : list) {
+            if (!i.isPassthroughInput() || i.getParentId() != null || i.getType() != TvInputInfo.TYPE_HDMI) continue;
+            CharSequence custom = i.loadCustomLabel(c);
+            String label = String.valueOf(i.loadLabel(c)), device = devices.get(i.getId());
+            if (custom != null && custom.length() > 0 && !label.contentEquals(custom)) label += " · " + custom;
+            else if (device != null && !device.equals(label)) label += " · " + device;
+            int state; try { state = m.getInputState(i.getId()); } catch (IllegalArgumentException e) { continue; }
+            out.add(new Port(i.getId(), label, state));
+        }
+        out.sort((a, b) -> a.label.compareTo(b.label));
+        return out;
+    }
+    static Port find(Context c, String id) { for (Port p : all(c)) if (p.id.equals(id)) return p; return null; }
+
+    static boolean show(Context c, String id) {
+        try {
+            c.startActivity(new Intent(Intent.ACTION_VIEW, TvContract.buildChannelUriForPassthroughInput(id))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return true;
+        } catch (RuntimeException e) { return false; }
+    }
+    private Inputs() {}
+}

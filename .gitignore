@@ -1,0 +1,7 @@
+# Never publish: whoever has these can release fake updates of the app
+signing.p12
+signing.pass
+
+*.apk
+*.idsig
+.DS_Store
