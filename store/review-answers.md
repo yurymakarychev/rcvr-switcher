@@ -1,0 +1,44 @@
+# Answers for Google Play's forms
+
+The questions in Play Console may be worded differently. Check each answer before you submit it.
+
+| Question | Answer |
+| --- | --- |
+| Category | Tools |
+| Price | Free |
+| Ads | No |
+| In-app purchases | No |
+| Target audience | 18 and over |
+| Data collected or shared (Data safety) | None |
+| Sign-in needed for review | No, but the reviewer needs a BluOS player. See "Note for the reviewer" |
+| Privacy policy | https://github.com/yurymakarychev/rcvr-switcher/blob/main/PRIVACY.md |
+| Release type | Android TV |
+
+## Foreground service: "special use"
+
+Rcvr Switch watches the user's own audio player on the home network and switches the TV's HDMI input as soon as someone starts music on it. Music can start at any time from a phone or computer, while the user is watching something else on the TV, so the app must be running at that moment. If the system stopped or delayed it, the TV would stay on the wrong input and the user would hear no music. No other foreground service type describes this: the app plays no media itself and transfers no user data. The user turns it on at the end of setup and can turn it off with one switch in the app.
+
+## Display over other apps
+
+Needed so that Android lets the app switch the TV input while another app is open. The app also shows one short message, in a corner, for 8 seconds, when it doesn't switch because a device the user protected is on the screen. The message can't be selected and doesn't block the remote. It contains no ads.
+
+## Usage access
+
+Optional. The app reads which app came to or left the screen for two features the user can see: pausing the music when they leave the receiver's screen, and protecting a device only while it is on the screen. Apart from the name of the app that shows HDMI inputs, this is not saved, and none of it leaves the TV.
+
+## Note for the reviewer
+
+The app needs a BluOS audio player (for example from NAD or Bluesound) on the same network, connected to the TV by HDMI. Without one, setup stops at "Choose your receiver". The video shows the complete flow.
+
+## Video to film (about 60 seconds, phone camera is fine)
+
+Film the TV and the phone together, without other people or private information in view.
+
+1. Open Rcvr Switch. Show that "Switch when music starts" is on.
+2. Press Home and open another app.
+3. On the phone, start AirPlay to the receiver. The TV switches to it.
+4. Press Home. The music pauses.
+5. Show the games console on the screen, then start AirPlay. The message appears and the game stays on the screen.
+6. Open Rcvr Switch and turn "Switch when music starts" off.
+
+Upload the video to YouTube as "unlisted" and paste its link into the form.

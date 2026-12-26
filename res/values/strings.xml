@@ -51,4 +51,5 @@
   <string name="q_b">Recommended. Open settings and turn on Usage access for Rcvr Switch. Then the app can:\n\n•  protect a device only while it is on the screen, not whenever it is turned on\n•  pause the music when someone leaves the receiver\'s screen, for example by pressing Home\n\nThe app uses this only here on the TV and sends nothing.</string>
   <string name="m_pause">Pause music when leaving the receiver\'s screen</string>
   <string name="st_paused">Paused the music: the receiver\'s screen was left</string>
+  <string name="m_privacy">Rcvr Switch collects no data. Privacy policy: github.com/yurymakarychev/rcvr-switcher/blob/main/PRIVACY.md</string>
 </resources>

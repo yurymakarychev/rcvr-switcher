@@ -53,7 +53,13 @@ adb install --user 0 rcvr-switch.apk
 
 `--user 0` matters on TVs with more than one profile. Without it the app is installed for every profile, and the TV's settings page may save the "Display over other apps" permission for the wrong one.
 
+To make the app bundle for Google Play, put Google's `bundletool.jar` in `bundletool/` in the tools folder and run `./bundle.sh /path/to/tools` after `build.sh`.
+
 The first build creates your own signing key (`signing.p12` and `signing.pass`). Back both up and never publish them.
+
+## Privacy
+
+The app collects no data. See the [privacy policy](PRIVACY.md).
 
 ## Licence
 

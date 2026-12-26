@@ -1,0 +1,33 @@
+# Privacy policy for Rcvr Switch
+
+Effective 26 December 2026. Developer: Yury Makarychev.
+
+**Rcvr Switch does not collect, share or sell any personal data.** It has no accounts, ads or analytics, and it sends nothing over the internet.
+
+## What the app does on your home network
+
+- It looks for audio players that use BluOS.
+- It asks the player you chose whether music is playing. The player's answer can include details such as the song title. The app uses the answer only to notice when music starts, and doesn't save it.
+- It can tell that player to pause the music.
+
+## What the app keeps on your TV
+
+- The player's name, model, identifier and network address
+- The HDMI ports and options you chose
+- Which app shows HDMI inputs on your TV, and when Rcvr Switch last switched the input
+
+This stays on the TV. Uninstalling the app or clearing its data deletes it.
+
+## Permissions
+
+- **Display over other apps:** lets the app switch the input while you use another app, and show a short message.
+- **Usage access (optional):** lets the app see which app is on the screen. It uses this to pause the music when you leave the receiver's screen, and to protect a device such as a games console only while it is on the screen. Apart from the name of the app that shows HDMI inputs, it saves none of this, and it sends none of it anywhere. You can turn this off at any time in the TV's settings.
+- **Network, start at boot and foreground service:** let the app watch for music while the TV is on.
+
+## Children
+
+The app is not aimed at children and collects no data from anyone.
+
+## Changes and questions
+
+Changes to this policy are published on this page. For questions, open an issue at https://github.com/yurymakarychev/rcvr-switcher/issues. Issues are public, so please don't include personal details.

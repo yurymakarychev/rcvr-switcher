@@ -5,3 +5,5 @@ signing.pass
 *.apk
 *.idsig
 .DS_Store
+*.aab
+*.apks

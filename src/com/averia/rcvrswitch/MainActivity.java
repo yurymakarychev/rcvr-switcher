@@ -158,6 +158,7 @@ public final class MainActivity extends Activity {
         button("t2", getString(R.string.m_msg), () -> ui.postDelayed(() -> Notice.busy(getApplicationContext(),
             g.isEmpty() ? "HDMI" : g.get(0), p.inputName()), 10_000));
         button("setup", getString(R.string.m_setup), () -> go(0));
+        text(getString(R.string.m_privacy), 13, 0xFF9FB3BD);
     }
     /** Leaves this screen first, so the test proves that switching works from the background. */
     private void testSwitch() {
