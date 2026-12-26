@@ -4,12 +4,18 @@ import android.app.*;
 import android.content.*;
 import android.os.*;
 import android.provider.Settings;
+import java.io.IOException;
+import java.net.HttpURLConnection;
 import java.util.*;
 
-/** Runs while the TV is on: polls the player and switches the TV when a new AirPlay stream starts. */
+/** Runs while the TV is on: watches the player and switches the TV when a new AirPlay stream starts. */
 public final class WatchService extends Service {
     static volatile int status = R.string.st_off;
-    private volatile boolean run, armNow;
+    private volatile boolean run, armNow, screenChanged, poked;
+    private volatile HttpURLConnection live;
+    private final BroadcastReceiver screen = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { screenChanged = true; poke(); }
+    };
     private Thread worker;
     private Players search;
 
@@ -25,33 +31,50 @@ public final class WatchService extends Service {
             .setSmallIcon(android.R.drawable.ic_media_play).build());
         // If the player's address changed, find it again by its identity.
         search = new Players(this, x -> { Prefs p = new Prefs(this); if (x.id.equals(p.playerId())) { p.player(x); search.stop(); } });
+        IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF); f.addAction(Intent.ACTION_SCREEN_ON); registerReceiver(screen, f);
         run = true;
         worker = new Thread(this::loop, "watch"); worker.start();
     }
-    @Override public int onStartCommand(Intent i, int f, int id) { if (i != null && i.getBooleanExtra("now", false)) armNow = true; return START_STICKY; }
-    @Override public void onDestroy() { run = false; worker.interrupt(); search.stop(); status = R.string.st_off; }
+    @Override public int onStartCommand(Intent i, int f, int id) { if (i != null && i.getBooleanExtra("now", false)) { armNow = true; poke(); } return START_STICKY; }
+    @Override public void onDestroy() { run = false; unregisterReceiver(screen); poke(); worker.interrupt(); search.stop(); status = R.string.st_off; }
     @Override public IBinder onBind(Intent i) { return null; }
+
+    /** Something changed on our side: stop waiting for the player and look again now. */
+    private void poke() {
+        poked = true; HttpURLConnection c = live;
+        if (c != null) new Thread(c::disconnect, "poke").start(); // not allowed on the main thread
+    }
 
     private void loop() {
         Trigger t = new Trigger();
         PowerManager pm = getSystemService(PowerManager.class);
         Handler ui = new Handler(Looper.getMainLooper());
-        String watching = ""; int failures = 0; long holdStatus = 0;
+        String watching = "", etag = ""; int failures = 0; long holdStatus = 0;
         while (run) {
-            Prefs p = new Prefs(this); long wait = 2000, now = SystemClock.elapsedRealtime();
-            if (!p.playerId().equals(watching)) { watching = p.playerId(); t.reset(); }
-            if (armNow) { armNow = false; t.arm(); }
-            if (!pm.isInteractive()) { t.reset(); wait = 5000; }
+            poked = false;
+            Prefs p = new Prefs(this); long began = SystemClock.elapsedRealtime(), wait;
+            if (!p.playerId().equals(watching)) { watching = p.playerId(); t.reset(); etag = ""; }
+            if (screenChanged) { screenChanged = false; t.reset(); etag = ""; }
+            if (armNow) { armNow = false; t.arm(); etag = ""; }
+            if (!pm.isInteractive()) { t.reset(); etag = ""; wait = 5000; }
             else try {
-                boolean on = Net.isAirPlay(Net.status(p.host(), p.port()));
-                failures = 0;
-                if (t.update(on, now)) { status = act(this); holdStatus = now + 60_000; }
+                String xml = Net.status(p.host(), p.port(), etag, 15, c -> { live = c; if (poked) throw new IOException("poked"); });
+                if (!run) return;
+                if (poked) continue;
+                boolean on = Net.isAirPlay(xml); long now = SystemClock.elapsedRealtime();
+                failures = 0; etag = Net.etag(xml);
+                if (t.update(on, Net.session(xml))) { status = act(this); holdStatus = now + 60_000; }
                 else if (now > holdStatus) status = on ? R.string.st_play : R.string.st_wait;
+                // The player answers as soon as something changes; still, never ask more than once a second.
+                wait = etag.isEmpty() ? 2000 : Math.max(0, began + 1000 - now);
             } catch (Exception e) {
+                if (poked) continue;
                 // Unknown is not "stopped": leave the trigger alone so a network blip cannot steal the screen.
+                etag = ""; wait = 2000;
                 if (++failures % 15 == 3) { status = R.string.st_lost; ui.post(() -> { if (run) search.start(); }); }
-            }
-            try { Thread.sleep(wait); } catch (InterruptedException e) { return; }
+            } finally { live = null; }
+            if (poked) continue;
+            try { Thread.sleep(wait); } catch (InterruptedException e) { if (!run) return; }
         }
     }
 

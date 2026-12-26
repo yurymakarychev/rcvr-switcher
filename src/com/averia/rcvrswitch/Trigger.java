@@ -1,28 +1,24 @@
 package com.averia.rcvrswitch;
 
-/** Decides when a new stream has started. No Android code, so it can be tested on a computer. */
+/** Decides when music has just started. No Android code, so it can be tested on a computer. */
 final class Trigger {
-    /** Silence needed before a stream counts as new; ignores short gaps between songs. */
-    static final long REARM_MS = 10_000;
-    private boolean known, armed;
-    private long idleSince = -1;
+    private boolean known, was;
+    private String last = "";
 
     /** Forget everything, e.g. after the TV was off: music already playing must not steal the screen. */
-    void reset() { known = false; armed = false; idleSince = -1; }
+    void reset() { known = false; was = false; last = ""; }
 
     /** Someone just turned switching on: music that is already playing counts as new. */
-    void arm() { known = true; armed = true; idleSince = -1; }
+    void arm() { known = true; was = false; }
 
-    /** Feed one reading; returns true exactly once for each new stream. */
-    boolean update(boolean streaming, long nowMs) {
-        if (!known) { known = true; armed = !streaming; idleSince = streaming ? -1 : nowMs; return false; }
-        if (streaming) {
-            boolean fire = armed;
-            armed = false; idleSince = -1;
-            return fire;
-        }
-        if (idleSince < 0) idleSince = nowMs;
-        if (nowMs - idleSince >= REARM_MS) armed = true;
-        return false;
+    /**
+     * Feed one reading; returns true exactly once each time music starts. The player numbers its AirPlay
+     * connections, so one phone taking over from another is noticed even without a pause between them.
+     */
+    boolean update(boolean streaming, String session) {
+        boolean fire = known && streaming && (!was || !session.equals(last));
+        known = true; was = streaming;
+        if (streaming) last = session;
+        return fire;
     }
 }

@@ -11,25 +11,28 @@ public final class Tests {
         boolean ok = Objects.equals(got, want); if (!ok) fails++;
         System.out.println((ok ? "ok   " : "FAIL ") + n + (ok ? "" : ": got " + got + ", want " + want));
     }
-    /** Feeds "x" (streaming) / "." (idle) readings 2 s apart; returns indexes that fired. */
-    static List<Integer> fire(String s) {
+    /** Feeds readings: a digit = streaming on that connection, "." = idle, R = reset, A = arm; returns indexes that fired. */
+    static String fire(String s) {
         Trigger t = new Trigger(); List<Integer> r = new ArrayList<>();
-        for (int i = 0; i < s.length(); i++) if (s.charAt(i) == 'R') t.reset(); else if (s.charAt(i) == 'A') t.arm(); else if (t.update(s.charAt(i) == 'x', i * 2000L)) r.add(i);
-        return r;
+        for (int i = 0; i < s.length(); i++) { char c = s.charAt(i);
+            if (c == 'R') t.reset(); else if (c == 'A') t.arm(); else if (t.update(c != '.', c == '.' ? "" : "" + c)) r.add(i); }
+        return r.toString();
     }
     static void txt(java.io.ByteArrayOutputStream o, String k, String v) { for (String s : new String[]{k, v}) { byte[] b = s.getBytes(StandardCharsets.UTF_8); o.write(b.length); o.write(b, 0, b.length); } }
     static boolean failsToRead(int port) { try { Net.status("127.0.0.1", port); return false; } catch (Exception e) { return true; } }
 
     public static void main(String[] a) throws Exception {
-        eq("new stream fires once", fire("......xxxx"), List.of(6));
-        eq("music already playing at start is ignored", fire("xxxx"), List.of());
-        eq("short gap between songs is ignored", fire("......xx..xx"), List.of(6));
-        eq("new stream after a real stop fires again", fire("......xx......xx"), List.of(6, 14));
-        eq("TV turned on during music is ignored", fire("......xRxx"), List.of(6));
-        eq("turned on during music switches once", fire("Axxxx").toString(), "[1]");
-        eq("turned on after the first reading still switches", fire("xxAxxx").toString(), "[3]");
-        eq("turned on in silence switches for the next music", fire("A..xx").toString(), "[3]");
-        eq("TV off after turning on forgets it", fire("ARxxx").toString(), "[]");
+        eq("new stream fires once", fire("..777"), "[2]");
+        eq("music already playing at start is ignored", fire("777"), "[]");
+        eq("pause and play switches again", fire(".77.77"), "[1, 4]");
+        eq("another phone taking over without a pause switches", fire("7788"), "[2]");
+        eq("another phone taking over with a short gap switches once", fire("77.888"), "[3]");
+        eq("going back to the first phone switches", fire("778877"), "[2, 4]");
+        eq("TV turned on during music is ignored", fire(".7R77"), "[1]");
+        eq("turned on during music switches once", fire("A777"), "[1]");
+        eq("turned on after the first reading still switches", fire("77A777"), "[3]");
+        eq("turned on in silence switches for the next music", fire("A..77"), "[3]");
+        eq("TV off after turning on forgets it", fire("AR777"), "[]");
 
         String air = "<status><service>AirPlay</service><state>stream</state></status>";
         eq("AirPlay detected", Net.isAirPlay(air), true);
@@ -37,13 +40,18 @@ public final class Tests {
         eq("paused is not playing", Net.isAirPlay(air.replace("stream", "pause")), false);
         eq("other service ignored", Net.isAirPlay(air.replace("AirPlay", "Capture")), false);
         HttpServer h = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        String[] reply = {air}; int[] code = {200};
-        h.createContext("/Status", x -> { byte[] o = reply[0].getBytes(StandardCharsets.UTF_8);
+        String[] reply = {air}; int[] code = {200}; String[] asked = {null};
+        h.createContext("/Status", x -> { asked[0] = x.getRequestURI().getQuery(); byte[] o = reply[0].getBytes(StandardCharsets.UTF_8);
             x.sendResponseHeaders(code[0], o.length); x.getResponseBody().write(o); x.close(); });
         h.start(); int port = h.getAddress().getPort();
         eq("reads a player", Net.isAirPlay(Net.status("127.0.0.1", port)), true);
         reply[0] = "<html>router</html>"; eq("other device is an error, not silence", failsToRead(port), true);
         reply[0] = air; code[0] = 500; eq("server error is an error, not silence", failsToRead(port), true);
+        code[0] = 200; reply[0] = "<status etag=\"ab12\"><service>AirPlay</service><state>stream</state><streamUrl>AirPlay:airplay_pcm01:pcm/44100/16/2/8</streamUrl></status>";
+        eq("connection number", Net.session(reply[0]), "8"); eq("no connection number", Net.session(air), "");
+        eq("etag", Net.etag(reply[0]), "ab12"); eq("no etag", Net.etag(air), "");
+        Net.status("127.0.0.1", port, "ab12", 15, c -> { }); eq("asks to be told about changes", asked[0], "timeout=15&etag=ab12");
+        Net.status("127.0.0.1", port); eq("plain question without etag", asked[0], null);
         h.stop(0); eq("unreachable is an error, not silence", failsToRead(port), true);
         // A made-up reply in the players' format: one player, one server record that must be skipped.
         java.io.ByteArrayOutputStream m = new java.io.ByteArrayOutputStream();

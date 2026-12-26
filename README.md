@@ -18,8 +18,8 @@ The app guides you through it, in English or Russian:
 
 ## Good to know
 
-- The app checks the player every 2 seconds while the TV is on.
-- It switches once per stream. The stream must stop for about 10 seconds before the next one counts as new, so changing the input back yourself is respected.
+- The TV switches as soon as music starts, resumes after a pause, or moves to another phone or computer.
+- If you change the input back yourself, the TV stays there until someone starts music again.
 - Music that was already playing when the TV was turned on doesn't switch the input. Music already playing when you finish setup or turn switching on does.
 - When the music ends, the TV stays on the receiver's input. Open any app to go back.
 - The app only reads the player's status. It never changes the player's settings.
