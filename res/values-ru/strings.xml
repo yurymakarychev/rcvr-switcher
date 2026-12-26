@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="app">NAD Switch</string>
+  <string name="app">Rcvr Switch</string>
   <string name="next">Далее</string>
   <string name="back">Назад</string>
   <string name="start">Начать настройку</string>
@@ -22,7 +22,7 @@
   <string name="s_standby">Режим ожидания</string>
   <string name="s_off">Не подключено</string>
   <string name="o_t">Нужно одно разрешение</string>
-  <string name="o_b">Разрешите приложению показ поверх других приложений. Это нужно, чтобы переключать вход, пока вы смотрите что-то другое, и показывать сообщение.\n\nЕсли кнопка не открыла нужную страницу: Настройки, Приложения, Специальный доступ, Поверх других приложений, NAD Switch.</string>
+  <string name="o_b">Разрешите приложению показ поверх других приложений. Это нужно, чтобы переключать вход, пока вы смотрите что-то другое, и показывать сообщение.\n\nЕсли кнопка не открыла нужную страницу: Настройки, Приложения, Специальный доступ, Поверх других приложений, Rcvr Switch.</string>
   <string name="o_btn">Открыть настройки</string>
   <string name="o_ok">Разрешено</string>
   <string name="o_no">Пока не разрешено</string>

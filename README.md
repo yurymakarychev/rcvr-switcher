@@ -1,4 +1,4 @@
-# Receiver Switcher (NAD Switch)
+# Rcvr Switch
 
 An Android TV app that switches the TV to your receiver's HDMI port when someone starts AirPlay to it, so you see and hear the music without touching the TV remote.
 
@@ -39,7 +39,7 @@ The build uses plain Java and the Android command-line tools, without Gradle. `b
 ./build.sh /path/to/tools
 ```
 
-This runs the tests and creates `nad-tv-switch.apk`. Add a player's address as a second argument to also read its live status.
+This runs the tests and creates `rcvr-switch.apk`. Add a player's address as a second argument to also read its live status.
 
 The first build creates your own signing key (`signing.p12` and `signing.pass`). Back both up and never publish them.
 

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="app">NAD Switch</string>
+  <string name="app">Rcvr Switch</string>
   <string name="next">Next</string>
   <string name="back">Back</string>
   <string name="start">Start setup</string>
@@ -22,7 +22,7 @@
   <string name="s_standby">Standby</string>
   <string name="s_off">Not connected</string>
   <string name="o_t">One permission is needed</string>
-  <string name="o_b">Allow this app to display over other apps. Android needs this so the app can switch the input while you watch something else, and show its message.\n\nIf the button doesn\'t open the right page: Settings, Apps, Special app access, Display over other apps, NAD Switch.</string>
+  <string name="o_b">Allow this app to display over other apps. Android needs this so the app can switch the input while you watch something else, and show its message.\n\nIf the button doesn\'t open the right page: Settings, Apps, Special app access, Display over other apps, Rcvr Switch.</string>
   <string name="o_btn">Open settings</string>
   <string name="o_ok">Allowed</string>
   <string name="o_no">Not allowed yet</string>
