@@ -10,10 +10,18 @@ final class Net {
     static final class Reading {
         /** Unsure: neither playing nor stopped, e.g. between songs. */
         final boolean music, unsure;
+        /** Playback was stopped, not just paused, e.g. because the phone disconnected. */
+        final boolean stopped;
+        /** Where the music comes from, e.g. AirPlay. */
+        final String source;
         final String session, etag;
-        Reading(boolean music, boolean unsure, String session, String etag) { this.music = music; this.unsure = unsure; this.session = session; this.etag = etag; }
+        Reading(boolean music, boolean unsure, boolean stopped, String source, String session, String etag) {
+            this.music = music; this.unsure = unsure; this.stopped = stopped; this.source = source; this.session = session; this.etag = etag;
+        }
+        /** Whether the music with the given session is over. A player may fall back to an older, paused source. A pause is not the end. */
+        boolean ended(String last) { return !music && !unsure && !"Capture".equals(source) && (stopped || !last.startsWith(source)); }
     }
-    static Reading read(String xml) { return new Reading(isMusic(xml), isConnecting(xml), session(xml), etag(xml)); }
+    static Reading read(String xml) { return new Reading(isMusic(xml), isConnecting(xml), "stop".equals(tag(xml, "state")), tag(xml, "service"), session(xml), etag(xml)); }
 
     /** Whether music is playing. Sound from the receiver's own inputs, such as the TV or a console, is not music; Bluetooth is. */
     static boolean isMusic(String xml) {

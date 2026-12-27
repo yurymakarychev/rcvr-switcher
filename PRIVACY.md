@@ -22,7 +22,7 @@ This stays on the TV. Uninstalling the app or clearing its data deletes it.
 ## Permissions
 
 - **Display over other apps:** lets the app switch the input while you use another app, and show a short message.
-- **Usage access (optional):** lets the app see which app is on the screen. It uses this to pause the music when you leave the receiver's screen, and to protect a device such as a games console only while it is on the screen. Apart from the name of the app that shows HDMI inputs, it saves none of this, and it sends none of it anywhere. You can turn this off at any time in the TV's settings.
+- **Usage access (optional):** lets the app see which app is on the screen. It uses this to pause the music when you leave the receiver's screen, to go back to the app you were using when the music ends, and to protect a device such as a games console only while it is on the screen. Apart from the name of the app that shows HDMI inputs, it saves none of this, and it sends none of it anywhere. You can turn this off at any time in the TV's settings.
 - **Network, start at boot and foreground service:** let the app watch for music while the TV is on.
 
 ## Children

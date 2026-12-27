@@ -154,6 +154,9 @@ public final class MainActivity extends Activity {
         CheckBox q = new CheckBox(this); q.setChecked(p.pause() && WatchService.canSeeLeaving(this));
         q.setOnCheckedChangeListener((x, yes) -> { p.p.edit().putBoolean("pause", yes).apply(); if (yes && !WatchService.canSeeLeaving(this)) go(5); });
         style(q, getString(R.string.m_pause), "pause"); body.addView(q, wide());
+        CheckBox e = new CheckBox(this); e.setChecked(p.goBack() && WatchService.canSeeLeaving(this));
+        e.setOnCheckedChangeListener((x, yes) -> { p.p.edit().putBoolean("goBack", yes).apply(); if (yes && !WatchService.canSeeLeaving(this)) go(5); });
+        style(e, getString(R.string.m_back), "back2"); body.addView(e, wide());
         button("t1", getString(R.string.m_test), this::testSwitch);
         button("t2", getString(R.string.m_msg), () -> ui.postDelayed(() -> Notice.busy(getApplicationContext(),
             g.isEmpty() ? "HDMI" : g.get(0), false), 10_000));

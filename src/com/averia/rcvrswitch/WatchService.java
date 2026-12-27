@@ -17,6 +17,10 @@ public final class WatchService extends Service {
     private volatile HttpURLConnection live;
     private volatile boolean streaming;
     private volatile long holdStatus;
+    /** How long the music must be over before the TV goes back. One phone taking over from another takes less than a second. */
+    private static final long END_MS = 4000;
+    private volatile long endedAt; // 0: not ended, or already handled
+    private boolean played; // music has played since the TV was turned on; used by the loop only
     private String before; // the last music seen before this service started
     private Screen tv; // guarded by itself
     /** How far the screen's history has been read. Nothing from before the TV started counts: a restart doesn't record what it closed. */
@@ -80,7 +84,7 @@ public final class WatchService extends Service {
             if (screenChanged) { screenChanged = false; t.reset(); etag = ""; }
             if (restarted) { restarted = false; t.resume(before); etag = ""; }
             if (armNow) { armNow = false; t.arm(); etag = ""; }
-            if (!pm.isInteractive()) { t.reset(); etag = ""; wait = 5000; }
+            if (!pm.isInteractive()) { t.reset(); played = false; endedAt = 0; etag = ""; wait = 5000; }
             else try {
                 boolean yamaha = Yamaha.is(p.playerId());
                 Net.Reading r = yamaha ? Yamaha.read(p.host(), p.port())
@@ -89,6 +93,9 @@ public final class WatchService extends Service {
                 if (poked) continue;
                 boolean on = r.music, unsure = r.unsure; long now = SystemClock.elapsedRealtime();
                 failures = 0; etag = r.etag; if (!unsure) streaming = on;
+                if (on) { played = true; endedAt = 0; }
+                else if (!r.ended(p.p.getString("lastSession", ""))) endedAt = 0;
+                else if (played) { played = false; endedAt = now; }
                 if (on && !r.session.equals(p.p.getString("lastSession", ""))) p.p.edit().putString("lastSession", r.session).apply();
                 if (!unsure && t.update(on, r.session)) { status = act(); holdStatus = now + 60_000; }
                 else if (!unsure && now > holdStatus) status = on ? R.string.st_play : R.string.st_wait;
@@ -140,10 +147,19 @@ public final class WatchService extends Service {
             long wait = 2000;
             if (pm.isInteractive() && canSeeLeaving(this)) {
                 if (look() && !catchUp && p.pause() && streaming) pauseMusic(R.string.st_paused);
+                if (endedAt != 0 && SystemClock.elapsedRealtime() - endedAt >= END_MS) { endedAt = 0; if (p.goBack()) goBack(); }
                 catchUp = false; wait = streaming ? 300 : 1000;
             }
             try { Thread.sleep(wait); } catch (InterruptedException x) { if (!run) return; }
         }
+    }
+    /** The music is over: show what was on the screen before it, unless someone may be using a protected device. */
+    private void goBack() {
+        String app; synchronized (tv) { app = tv.back(); }
+        if (app == null || !Settings.canDrawOverlays(this)) return;
+        Set<String> g = new Prefs(this).guarded();
+        for (Inputs.Port x : Inputs.all(this)) if (g.contains(x.id) && x.on()) return; // the TV doesn't say which port is showing
+        if (Inputs.reopen(this, app)) { status = R.string.st_back; holdStatus = SystemClock.elapsedRealtime() + 60_000; }
     }
     /** Music that also plays in other rooms is left alone: pausing would stop it everywhere. */
     private boolean inOtherRooms() {

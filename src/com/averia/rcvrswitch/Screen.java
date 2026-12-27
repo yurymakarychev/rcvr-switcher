@@ -7,6 +7,8 @@ final class Screen {
     /** The app that shows HDMI inputs; it differs between TV brands, so it is learned from our own switches. */
     String inputApp;
     private String front = "";
+    /** The app that was on the screen before we switched to the receiver. */
+    private String previous = "";
     private boolean covered, known, input, receiver, off;
 
     Screen(String inputApp) { this.inputApp = inputApp; }
@@ -25,10 +27,14 @@ final class Screen {
         if (screen != null && screen.startsWith("android.service.dreams.")) return false; // screensaver
         boolean ours = at >= switchedAt && at - switchedAt <= SWITCH_MS;
         if (ours && !app.equals(self)) inputApp = app;
-        front = app;
+        String under = front; front = app;
         boolean isInput = app.equals(inputApp), left = covered && !isInput;
         covered = false;
-        if (isInput) { known = input = true; receiver = ours; }
+        if (isInput) {
+            if (!ours || input && !receiver) previous = ""; // which input was showing can't be known
+            else if (!input) previous = under;
+            known = input = true; receiver = ours;
+        }
         else if (left || !input) { known = !inputApp.isEmpty(); input = false; } // else it may be a small panel on top
         return left && !off;
     }
@@ -40,6 +46,9 @@ final class Screen {
     }
     /** A protected device was just turned on. TVs then show it, also when the receiver was on screen. */
     void protectedTurnedOn() { receiver = false; }
+
+    /** The app to go back to when the music ends; null if the receiver isn't on the screen because of us, or it isn't known. */
+    String back() { return known && input && receiver && !off && !covered && !previous.isEmpty() ? previous : null; }
 
     /** Whether a protected device that is on may be on the screen. If that can't be known, assume so. */
     boolean mayShowProtected() { return !known || input && !receiver; }

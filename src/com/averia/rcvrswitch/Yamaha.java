@@ -37,12 +37,13 @@ final class Yamaha {
     static Net.Reading read(String host, int port) throws IOException {
         String info = ask(host, port, "netusb/getPlayInfo"), state = text(info, "playback"), source = text(info, "input");
         if (state.isEmpty()) throw new IOException("no playback state");
-        boolean music = state.equals("play") || state.startsWith("fast_");
-        if (music) { // it can also "play" while the receiver is off or shows something else
+        boolean music = state.equals("play") || state.startsWith("fast_"), stopped = state.equals("stop");
+        if (music || stopped) { // it can also "play" while the receiver is off or shows something else
             String main = ask(host, port, "main/getStatus");
-            music = text(main, "power").equals("on") && text(main, "input").equals(source);
+            boolean shown = text(main, "power").equals("on") && text(main, "input").equals(source);
+            music &= shown; stopped &= shown;
         }
-        return new Net.Reading(music, false, source, "");
+        return new Net.Reading(music, false, stopped, source, source, "");
     }
     static void pause(String host, int port) throws IOException {
         Matcher m = Pattern.compile("\"attribute\"\\s*:\\s*(\\d+)").matcher(ask(host, port, "netusb/getPlayInfo"));

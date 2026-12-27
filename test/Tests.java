@@ -28,10 +28,12 @@ public final class Tests {
     }
     static String leave(String s) { List<Integer> r = new ArrayList<>(); screen(s, r); return r.toString(); }
     static boolean blocks(String s) { return screen(s, new ArrayList<>()).mayShowProtected(); }
+    static String back(String s) { return screen(s, new ArrayList<>()).back(); }
+    static boolean ended(String service, String state, String last) { return Net.read("<status><service>" + service + "</service><state>" + state + "</state></status>").ended(last); }
     static void txt(java.io.ByteArrayOutputStream o, String k, String v) { for (String s : new String[]{k, v}) { byte[] b = s.getBytes(StandardCharsets.UTF_8); o.write(b.length); o.write(b, 0, b.length); } }
     static boolean failsToRead(int port) { try { Net.status("127.0.0.1", port); return false; } catch (Exception e) { return true; } }
 
-    static String ya(int port) { try { Net.Reading r = Yamaha.read("127.0.0.1", port); return (r.music ? "music " : "quiet ") + r.session; } catch (Exception e) { return "error"; } }
+    static String ya(int port) { try { Net.Reading r = Yamaha.read("127.0.0.1", port); return (r.music ? "music " : r.ended(r.session) ? "ended " : "quiet ") + r.session; } catch (Exception e) { return "error"; } }
     /** A pretend receiver that answers with the examples from Yamaha's specification. */
     static void yamaha() throws Exception {
         Map<String, String> say = new HashMap<>(); List<String> told = new ArrayList<>(); String ok = "{\"response_code\":0";
@@ -43,7 +45,8 @@ public final class Tests {
         say.put(i, play); say.put(m, main); eq("Yamaha: AirPlay is music", ya(port), "music airplay");
         say.put(m, main.replace("airplay", "hdmi1")); eq("Yamaha: a console is showing, not music", ya(port), "quiet airplay");
         say.put(m, main.replace("\"on\"", "\"standby\"")); eq("Yamaha: standby is not music", ya(port), "quiet airplay"); say.put(m, main);
-        for (String s : new String[]{"stop", "pause"}) { say.put(i, play.replace("\"play\"", "\"" + s + "\"")); eq("Yamaha: " + s + " is not music", ya(port), "quiet airplay"); }
+        for (String s : new String[]{"stop", "pause"}) { say.put(i, play.replace("\"play\"", "\"" + s + "\"")); eq("Yamaha: " + s + " is not music", ya(port), s.equals("stop") ? "ended airplay" : "quiet airplay"); }
+        say.put(i, play.replace("\"play\"", "\"stop\"")); say.put(m, main.replace("airplay", "hdmi1")); eq("Yamaha: stopped, but a console is showing: not the end", ya(port), "quiet airplay"); say.put(m, main);
         say.put(i, play.replace("airplay", "spotify")); say.put(m, main.replace("airplay", "spotify")); eq("Yamaha: Spotify is another source", ya(port), "music spotify");
         say.put(i, "{ \"response_code\" : 5 }"); eq("Yamaha: refusal is an error, not silence", ya(port), "error"); say.put(i, "<html>router</html>"); eq("Yamaha: other device is an error", ya(port), "error");
         say.put(i, play); Yamaha.pause("127.0.0.1", port); say.put(i, play.replace("511", "3")); Yamaha.pause("127.0.0.1", port); eq("Yamaha: pauses, or stops what can't pause", told, Arrays.asList("pause", "stop"));
@@ -128,6 +131,16 @@ public final class Tests {
         eq("TV restarted to the console: protected", blocks("+home RESTART +fallback PS ON +home -fallback +tv -home"), true);
         eq("restart is not leaving", leave("+home *tv -home RESTART +fallback ON +home -fallback"), "[]"); eq("Home after a restart: left", leave("RESTART +home ON *tv -home +home -tv"), "[6]");
         eq("TV turned on to Home: switches", blocks("+tv OFF -tv +home ON"), false);
+        eq("music ended: back to YouTube", back("+home +yt -home *tv -yt"), "yt"); eq("back to Home", back("+home *tv -home"), "home");
+        eq("a second phone took over: still back to what was before", back("+yt *tv -yt *tv"), "yt");
+        eq("left the receiver: nothing to go back to", back("+yt *tv -yt +home -tv"), null); eq("chose an input since: stays", back("+yt *tv -yt +home -tv +tv -home"), null);
+        eq("another input was showing: stays", back("+home +tv -home *tv"), null); eq("console turned on since: stays", back("+yt *tv -yt PS"), null);
+        eq("TV off and on since: stays", back("+yt *tv -yt OFF +tv ON"), null); eq("TV restarted since: stays", back("+yt *tv -yt RESTART +home"), null);
+        eq("panel over the receiver: still back", back("+yt *tv -yt +panel"), "yt"); eq("second visit goes back to the newer app", back("+yt *tv -yt +home -tv *tv -home"), "home");
+        eq("disconnected: ended", ended("", "stop", "AirPlay20"), true); eq("disconnected, older music listed: ended", ended("AppleMusic", "stop", "AirPlay20"), true);
+        eq("disconnected, older music paused: ended", ended("Spotify", "pause", "AirPlay20"), true); eq("paused: not ended", ended("AirPlay", "pause", "AirPlay20"), false);
+        eq("playing: not ended", ended("AirPlay", "stream", "AirPlay20"), false); eq("between devices: not ended", ended("AirPlay", "connecting", "AirPlay20"), false);
+        eq("receiver shows its own input: not ended", ended("Capture", "stream", "AirPlay20"), false);
         // A made-up reply in the players' format: one player, one server record that must be skipped.
         java.io.ByteArrayOutputStream m = new java.io.ByteArrayOutputStream();
         m.write(new byte[]{'A', 6, 0x02, 0, 0, 0, 0, (byte) 0xAB, 4, 10, 0, 0, 5, 2, 0, 1, 3}); txt(m, "name", "Кухня"); txt(m, "port", "11000"); txt(m, "model", "T1");

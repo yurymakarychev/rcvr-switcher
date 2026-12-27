@@ -29,7 +29,7 @@ WHAT YOU NEED
 
 PERMISSIONS
 • Display over other apps: to switch the input while you use another app, and to show the message
-• Usage access (optional): to see when a protected device is on the screen and when you leave the receiver's screen
+• Usage access (optional): to see when a protected device is on the screen, when you leave the receiver's screen, and which app to go back to when the music ends
 
 PROBLEMS OR QUESTIONS
 Email ceo@averia.com

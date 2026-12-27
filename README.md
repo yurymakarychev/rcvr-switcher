@@ -31,7 +31,7 @@ The app guides you through it, in English or Russian:
 2. **Choose the HDMI port** the receiver is connected to.
 3. **Choose what should never be interrupted**, for example the port with a games console. While that device is on the screen, the TV doesn't switch: a small message appears and the music is paused.
 4. **Allow "Display over other apps".** Android needs this so the app can switch the input while you watch something else, and show its message.
-5. **Allow "Usage access" (recommended).** It lets the app see when a protected device is on the screen, and pause the music when someone leaves the receiver's screen. Without it, a protected device blocks switching whenever it is turned on.
+5. **Allow "Usage access" (recommended).** It lets the app see when a protected device is on the screen, pause the music when someone leaves the receiver's screen, and go back when the music ends. Without it, a protected device blocks switching whenever it is turned on.
 6. **Try it.**
 
 ## Good to know
@@ -42,10 +42,10 @@ The app guides you through it, in English or Russian:
 - If the receiver is grouped with other rooms in BluOS or MusicCast, the app never pauses the music, because that would stop it in every room.
 - After a TV restart, Android can take about a minute to start the app. If someone starts AirPlay during that minute, the TV switches as soon as the app is running.
 - Music that was already playing when the TV was turned on doesn't switch the input. Music already playing when you finish setup or turn switching on does.
-- When the music ends, the TV stays on the receiver's input. Open any app to go back.
+- When the music ends or the phone disconnects, the TV goes back to the app that was on the screen before, after about five seconds. A pause doesn't count as the end. The TV stays on the receiver if a protected device is turned on, or if another HDMI input was showing before. You can turn going back off in the app. It needs Usage access.
 - The app reads the player's status and, if you allow it, pauses the music. It never changes the player's settings.
 - Turning the TV off doesn't pause the music.
-- Pausing, and protecting a device only while it is on the screen, need Android 10 or newer.
+- Pausing, going back, and protecting a device only while it is on the screen need Android 10 or newer.
 - Android doesn't tell apps which HDMI port is showing. If a protected device is on and you choose an HDMI port yourself, the app assumes it is the protected one. Press Home and start the music again to listen.
 - Some devices report "on" even when they are off. The setup screen shows the live state, so you can check before protecting a port.
 
