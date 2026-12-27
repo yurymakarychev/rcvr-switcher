@@ -10,7 +10,7 @@ The questions in Play Console may be worded differently. Check each answer befor
 | In-app purchases | No |
 | Target audience | 18 and over |
 | Data collected or shared (Data safety) | None |
-| Sign-in needed for review | No, but the reviewer needs a BluOS player. See "Note for the reviewer" |
+| Sign-in needed for review | No, but the reviewer needs a BluOS player or a Yamaha MusicCast receiver. See "Note for the reviewer" |
 | Privacy policy | https://github.com/yurymakarychev/rcvr-switcher/blob/main/PRIVACY.md |
 | Contact email shown to users | ceo@averia.com |
 | Demo video | https://youtube.com/shorts/Wy5XgmyWfY0 |
@@ -30,7 +30,7 @@ Optional. The app reads which app came to or left the screen for three features 
 
 ## Note for the reviewer
 
-The app needs a BluOS audio player (for example from NAD or Bluesound) on the same network, connected to the TV by HDMI. Without one, setup stops at "Choose your receiver". The video shows the complete flow.
+The app needs a BluOS audio player (for example from NAD or Bluesound) or a Yamaha MusicCast receiver on the same network, connected to the TV by HDMI. Without one, setup stops at "Choose your receiver". The video shows the complete flow.
 
 ## Video
 
