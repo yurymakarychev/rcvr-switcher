@@ -15,6 +15,8 @@ final class Screen {
     private String under = "";
     /** Another HDMI device was turned on, and the input screen has been showing since. */
     private boolean console;
+    /** The receiver was showing, by our best guess, when that device came on. */
+    private boolean overReceiver;
     private boolean covered, known, input, receiver, off;
     /** The port the receiver is on, and the one the TV says it is showing: "" if it doesn't say. Without that, "receiver" is our best guess. */
     private String receiverPort = "", port = "";
@@ -24,7 +26,7 @@ final class Screen {
     /** The TV was turned off or on. TVs open and close screens on their own while off; that is not leaving. */
     void power(boolean on) {
         off = !on; covered = false;
-        if (off) { front = under = ""; known = input = receiver = console = false; }
+        if (off) { front = under = ""; known = input = receiver = console = overReceiver = false; }
     }
 
     /** The TV was restarted, which closes every screen without recording it. */
@@ -35,7 +37,7 @@ final class Screen {
         if (screen != null && screen.startsWith("android.service.dreams.")) return false; // screensaver
         boolean ours = at >= switchedAt && at - switchedAt <= SWITCH_MS;
         if (ours && !app.equals(self)) inputApp = app;
-        String last = front; front = app;
+        String last = front; front = app; overReceiver = false;
         boolean isInput = app.equals(inputApp), left = covered && !isInput;
         covered = false;
         if (isInput) {
@@ -55,7 +57,7 @@ final class Screen {
         known = true; input = console = false; return !off;
     }
     /** Another HDMI device was just turned on. TVs then show it, also when the receiver was on screen. */
-    void deviceTurnedOn() { receiver = false; console = true; }
+    void deviceTurnedOn() { overReceiver |= input && receiver; receiver = false; console = true; }
 
     /** We switched to the receiver. If the input screen was already showing, the TV doesn't report anything. */
     void switched(boolean fromDeadInput) {
@@ -71,7 +73,10 @@ final class Screen {
      */
     boolean announced(String now, String receiverPort) {
         this.receiverPort = receiverPort;
-        boolean moved = sure() && port.equals(receiverPort) && (now == null || !now.isEmpty() && !now.equals(receiverPort));
+        // The TV may not have said anything yet, e.g. because this app has just started.
+        boolean was = sure() ? port.equals(receiverPort) : input && (receiver || overReceiver);
+        overReceiver = false;
+        boolean moved = was && (now == null || !now.isEmpty() && !now.equals(receiverPort));
         if (now == null) receiver = false;
         port = now == null ? "" : now;
         return moved;

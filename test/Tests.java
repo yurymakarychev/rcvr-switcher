@@ -166,6 +166,9 @@ public final class Tests {
         eq("TV shows an input it can't name: play safe", blocks(nad + " IN:?"), true); eq("TV says: left for Home", blocks(nad + " IN:ps IN: +home -tv"), false);
         eq("TV says Home first, Android later: play safe", blocks(nad + " IN:ps PS IN:"), true);
         eq("from the receiver to the console: noticed once", leave(nad + " IN:ps IN:ps"), "[-4]"); eq("between other inputs, or to Home: not that", leave("+home +tv -home IN:ps IN:box IN:nad IN:"), "[]");
+        eq("app just started, console comes on: noticed", leave("+home *tv -home PS IN:ps"), "[-4]"); eq("the same, chosen by hand", leave("+home *tv -home IN:ps"), "[-3]");
+        eq("app just started, TV already on the receiver, then music: noticed", leave("+home +tv -home SW PS IN:ps"), "[-5]");
+        eq("console came on, but Home was chosen first: not that", leave("+home *tv -home PS +home -tv +tv IN:ps"), "[5]"); eq("first thing said is the receiver: not left", leave("+home *tv -home IN:nad"), "[]");
         eq("receiver announced twice: not left", leave(nad + " IN:nad"), "[]");
         eq("console off, TV says it was showing: back to the music", off(nad + " IN:ps", false, true, true), R); eq("no music: back to Home", off(nad + " IN:ps", true, true, false), "home");
         eq("console off, TV says the receiver is showing: stays", off(nad + " PS IN:ps IN:nad", false, false, true), null); eq("TV says another input is showing: stays", off(nad + " IN:box", false, false, true), null);
