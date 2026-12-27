@@ -48,9 +48,9 @@
   <string name="st_off">Turned off</string>
   <string name="o_help">Settings says it is allowed, but this page doesn\'t? This TV may have more than one profile and may have saved the permission for another one. Remove the app from the other profile, then allow it again.</string>
   <string name="q_t">Let the app see what\'s on the screen</string>
-  <string name="q_b">Recommended. Open settings and turn on Usage access for Rcvr Switch. Then the app can:\n\n•  protect a device only while it is on the screen, not whenever it is turned on\n•  pause the music when someone leaves the receiver\'s screen, for example by pressing Home\n•  go back when the music ends or a protected device turns off\n\nThe app uses this only here on the TV and sends nothing.</string>
+  <string name="q_b">Recommended. Open settings and turn on Usage access for Rcvr Switch. Then the app can:\n\n•  protect a device only while it is on the screen, not whenever it is turned on\n•  pause the music when someone leaves the receiver\'s screen, for example by pressing Home\n•  go back when the music ends or another HDMI device turns off\n\nThe app uses this only here on the TV and sends nothing.</string>
   <string name="m_pause">Pause music when leaving the receiver\'s screen</string>
-  <string name="m_back">Go back when the music ends or a protected device turns off</string>
+  <string name="m_back">Go back when the music ends or another device turns off</string>
   <string name="st_back">The music ended: went back</string>
   <string name="st_paused">Paused the music: the receiver\'s screen was left</string>
   <string name="m_privacy">Rcvr Switch collects no data. Privacy policy: github.com/yurymakarychev/rcvr-switcher/blob/main/PRIVACY.md</string>

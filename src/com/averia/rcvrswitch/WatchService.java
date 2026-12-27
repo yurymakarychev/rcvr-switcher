@@ -20,9 +20,9 @@ public final class WatchService extends Service {
     /** How long the music must be over before the TV goes back. One phone taking over from another takes less than a second. */
     private static final long END_MS = 4000;
     private volatile long endedAt; // 0: not ended, or already handled
-    /** How long a protected device must stay off, so a short loss of signal doesn't count. */
+    /** How long a device must stay off, so a short loss of signal doesn't count. */
     private static final long OFF_MS = 3000;
-    private volatile long offAt; // when a protected device turned off; 0: not, or already handled
+    private volatile long offAt; // when another HDMI device turned off; 0: not, or already handled
     private final Set<String> portsOn = new HashSet<>(); // used on the main thread only
     private boolean played; // music has played since the TV was turned on; used by the loop only
     private String before; // the last music seen before this service started
@@ -31,9 +31,10 @@ public final class WatchService extends Service {
     private long seen = System.currentTimeMillis() - Math.min(SystemClock.elapsedRealtime(), 12 * 3_600_000L);
     private final TvInputManager.TvInputCallback ports = new TvInputManager.TvInputCallback() {
         @Override public void onInputStateChanged(String id, int state) {
-            if (!new Prefs(WatchService.this).guarded().contains(id)) return;
+            // Only the TV's HDMI ports count: some TVs also list the device behind a port separately.
+            if (id.equals(new Prefs(WatchService.this).input()) || Inputs.find(WatchService.this, id) == null) return;
             if (state == TvInputManager.INPUT_STATE_CONNECTED) {
-                offAt = 0; if (portsOn.add(id)) synchronized (tv) { tv.protectedTurnedOn(); }
+                offAt = 0; if (portsOn.add(id)) synchronized (tv) { tv.deviceTurnedOn(); }
             } else if (portsOn.remove(id)) offAt = SystemClock.elapsedRealtime();
         }
     };
@@ -155,7 +156,7 @@ public final class WatchService extends Service {
             if (pm.isInteractive() && canSeeLeaving(this)) {
                 if (look() && !catchUp && p.pause() && streaming) pauseMusic(R.string.st_paused);
                 if (endedAt != 0 && SystemClock.elapsedRealtime() - endedAt >= END_MS) { endedAt = 0; if (p.goBack()) goBack(); }
-                if (offAt != 0 && SystemClock.elapsedRealtime() - offAt >= OFF_MS) { offAt = 0; if (!catchUp && p.goBack()) protectedOff(); }
+                if (offAt != 0 && SystemClock.elapsedRealtime() - offAt >= OFF_MS) { offAt = 0; if (!catchUp && p.goBack()) deviceOff(); }
                 catchUp = false; wait = streaming ? 300 : 1000;
             }
             try { Thread.sleep(wait); } catch (InterruptedException x) { if (!run) return; }
@@ -169,15 +170,15 @@ public final class WatchService extends Service {
         for (Inputs.Port x : Inputs.all(this)) if (g.contains(x.id) && x.on()) return; // the TV doesn't say which port is showing
         if (Inputs.reopen(this, app)) { status = R.string.st_back; holdStatus = SystemClock.elapsedRealtime() + 60_000; }
     }
-    /** A protected device turned off, so its input shows nothing: show the music if it is playing, or what was on before. */
-    private void protectedOff() {
+    /** Another HDMI device turned off: show the music if it is playing, or what was on before. */
+    private void deviceOff() {
         if (!Settings.canDrawOverlays(this)) return;
-        Prefs p = new Prefs(this); Set<String> g = p.guarded(); boolean other = false, input, receiver; String app;
-        for (Inputs.Port x : Inputs.all(this)) if (x.on() && !x.id.equals(p.input())) { if (g.contains(x.id)) return; other = true; }
-        synchronized (tv) { input = tv.showsInput(); receiver = tv.showsReceiver(); app = tv.afterProtected(); }
-        if (!input || other && !receiver) return; // someone may be watching the other device
-        if (streaming || receiver) { if (showReceiver()) { status = R.string.st_sw; holdStatus = SystemClock.elapsedRealtime() + 60_000; } }
-        else if (app != null && !other) Inputs.reopen(this, app);
+        Prefs p = new Prefs(this); Set<String> g = p.guarded(); boolean guarded = false, other = false; String next;
+        for (Inputs.Port x : Inputs.all(this)) if (x.on() && !x.id.equals(p.input())) { other = true; guarded |= g.contains(x.id); }
+        synchronized (tv) { next = tv.afterDevice(guarded, other, streaming); }
+        if (next == null) return;
+        if (!next.equals(Screen.RECEIVER)) Inputs.reopen(this, next);
+        else if (showReceiver() && streaming) { status = R.string.st_sw; holdStatus = SystemClock.elapsedRealtime() + 60_000; }
     }
     private boolean showReceiver() {
         if (!Inputs.show(this, new Prefs(this).input())) return false;

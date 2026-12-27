@@ -11,7 +11,7 @@ final class Screen {
     private String previous = "";
     /** The app that was on the screen before the TV's input screen, whatever opened it. */
     private String under = "";
-    /** A protected device was turned on, and the input screen has been showing since. */
+    /** Another HDMI device was turned on, and the input screen has been showing since. */
     private boolean console;
     private boolean covered, known, input, receiver, off;
 
@@ -50,8 +50,8 @@ final class Screen {
         if (front.isEmpty() || front.equals(inputApp)) { covered = !off; return false; }
         known = true; input = console = false; return !off;
     }
-    /** A protected device was just turned on. TVs then show it, also when the receiver was on screen. */
-    void protectedTurnedOn() { receiver = false; console = true; }
+    /** Another HDMI device was just turned on. TVs then show it, also when the receiver was on screen. */
+    void deviceTurnedOn() { receiver = false; console = true; }
 
     /** We switched to the receiver. If the input screen was already showing, the TV doesn't report anything. */
     void switched() {
@@ -61,10 +61,16 @@ final class Screen {
     }
     /** Whether the TV shows the receiver, as far as we know: someone may have chosen another input since. */
     boolean showsReceiver() { return known && input && receiver; }
-    /** Whether the TV shows one of its inputs. */
-    boolean showsInput() { return known && input && !off; }
-    /** A protected device that was on the screen turned off: the app to go back to, "" for the home screen, or null to stay. */
-    String afterProtected() { return showsInput() && console ? under : null; }
+    /** Stands for the receiver in the answer below. */
+    static final String RECEIVER = "receiver:";
+    /**
+     * An HDMI device turned off, so its input shows nothing. Returns what to show instead: the receiver, an app, or ""
+     * for the home screen; null to leave the screen alone, e.g. because someone may be watching another device.
+     */
+    String afterDevice(boolean protectedOn, boolean anotherOn, boolean music) {
+        if (!known || !input || off || protectedOn || anotherOn && !receiver) return null;
+        return music || receiver ? RECEIVER : console ? under : null;
+    }
 
     /** The app to go back to when the music ends; null if the receiver isn't on the screen because of us, or it isn't known. */
     String back() { return known && input && receiver && !off && !covered && !previous.isEmpty() ? previous : null; }
