@@ -4,9 +4,11 @@
 Rcvr Switch
 
 ## Short description
-Switches your TV to your BluOS or Yamaha receiver when someone plays music.
+For Android TV: switches to your BluOS or Yamaha receiver when music plays.
 
 ## Full description
+For Android TV and Google TV only. It doesn't run on phones or tablets.
+
 Play music on your receiver, and your TV switches to it. No looking for the remote, no wondering why there is no sound.
 
 Rcvr Switch is for people whose BluOS or Yamaha MusicCast receiver is connected to the TV by HDMI. When someone at home plays music on it, the app switches the TV to the right HDMI port, so you see and hear the music.
