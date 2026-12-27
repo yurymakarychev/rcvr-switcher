@@ -35,6 +35,13 @@ final class Inputs {
     }
     static Port find(Context c, String id) { for (Port p : all(c)) if (p.id.equals(id)) return p; return null; }
 
+    /** The HDMI port an input belongs to: some TVs list the device behind a port separately. "" if the TV doesn't know it. */
+    static String port(Context c, String id) {
+        TvInputManager m = c.getSystemService(TvInputManager.class);
+        TvInputInfo i = m == null ? null : m.getTvInputInfo(id);
+        return i == null ? "" : i.getParentId() != null ? i.getParentId() : id;
+    }
+
     static boolean show(Context c, String id) {
         long at = System.currentTimeMillis();
         try {

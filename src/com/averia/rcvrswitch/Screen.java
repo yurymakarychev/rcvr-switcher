@@ -1,5 +1,7 @@
 package com.averia.rcvrswitch;
 
+import java.util.Set;
+
 /** Follows what is on the TV's screen. No Android code, so it can be tested on a computer. */
 final class Screen {
     /** How soon after our switch the TV's input screen must appear to count as caused by it. */
@@ -14,6 +16,8 @@ final class Screen {
     /** Another HDMI device was turned on, and the input screen has been showing since. */
     private boolean console;
     private boolean covered, known, input, receiver, off;
+    /** The port the receiver is on, and the one the TV says it is showing: "" if it doesn't say. Without that, "receiver" is our best guess. */
+    private String receiverPort = "", port = "";
 
     Screen(String inputApp) { this.inputApp = inputApp; }
 
@@ -54,27 +58,51 @@ final class Screen {
     void deviceTurnedOn() { receiver = false; console = true; }
 
     /** We switched to the receiver. If the input screen was already showing, the TV doesn't report anything. */
-    void switched() {
+    void switched(boolean fromDeadInput) {
         if (!input) return;
-        if (!receiver) previous = console ? under : "";
+        if (!onReceiver()) previous = console || fromDeadInput ? under : "";
         receiver = true; console = false;
+        if (sure()) port = receiverPort;
     }
+
+    /**
+     * The TV said which port it shows; "" when it left its inputs, null for one it can't name. Not every TV does this.
+     * Returns true if it went from the receiver straight to another input.
+     */
+    boolean announced(String now, String receiverPort) {
+        this.receiverPort = receiverPort;
+        boolean moved = sure() && port.equals(receiverPort) && (now == null || !now.isEmpty() && !now.equals(receiverPort));
+        if (now == null) receiver = false;
+        port = now == null ? "" : now;
+        return moved;
+    }
+    /** Forget what the TV said, e.g. because it was turned off. */
+    void unsure() { port = ""; }
+    /** Whether the TV itself told which port it shows. */
+    boolean sure() { return !port.isEmpty(); }
+    private boolean onReceiver() { return sure() ? port.equals(receiverPort) : receiver; }
+
     /** Whether the TV shows the receiver, as far as we know: someone may have chosen another input since. */
-    boolean showsReceiver() { return known && input && receiver; }
+    boolean showsReceiver() { return known && input && onReceiver(); }
     /** Stands for the receiver in the answer below. */
     static final String RECEIVER = "receiver:";
     /**
      * An HDMI device turned off, so its input shows nothing. Returns what to show instead: the receiver, an app, or ""
      * for the home screen; null to leave the screen alone, e.g. because someone may be watching another device.
      */
-    String afterDevice(boolean protectedOn, boolean anotherOn, boolean music) {
-        if (!known || !input || off || protectedOn || anotherOn && !receiver) return null;
+    String afterDevice(String device, boolean protectedOn, boolean anotherOn, boolean music) {
+        if (!known || !input || off) return null;
+        if (sure()) return !port.equals(device) ? null : music ? RECEIVER : under;
+        if (protectedOn || anotherOn && !receiver) return null;
         return music || receiver ? RECEIVER : console ? under : null;
     }
 
     /** The app to go back to when the music ends; null if the receiver isn't on the screen because of us, or it isn't known. */
-    String back() { return known && input && receiver && !off && !covered && !previous.isEmpty() ? previous : null; }
+    String back() { return showsReceiver() && !off && !covered && !previous.isEmpty() ? previous : null; }
 
     /** Whether a protected device that is on may be on the screen. If that can't be known, assume so. */
-    boolean mayShowProtected() { return !known || input && !receiver; }
+    boolean mayShowProtected(Set<String> protectedOn) {
+        if (known && !input) return false;
+        return sure() ? protectedOn.contains(port) : !known || !receiver;
+    }
 }
