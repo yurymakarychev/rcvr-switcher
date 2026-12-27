@@ -2,6 +2,7 @@ package com.averia.rcvrswitch;
 
 import android.content.*;
 import android.media.tv.*;
+import android.os.PowerManager;
 import java.util.*;
 
 /** The TV's HDMI ports, as reported by Android itself, and switching between them. */
@@ -48,8 +49,16 @@ final class Inputs {
             c.startActivity(new Intent(Intent.ACTION_VIEW, TvContract.buildChannelUriForPassthroughInput(id))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             new Prefs(c).p.edit().putLong("switchedAt", at).apply();
+            endScreensaver(c);
             return true;
         } catch (RuntimeException e) { return false; }
+    }
+    /** A screensaver stays on top of whatever is opened, until the TV is woken. A TV that is off is left alone. */
+    @SuppressWarnings("deprecation")
+    private static void endScreensaver(Context c) {
+        PowerManager pm = c.getSystemService(PowerManager.class); if (!pm.isInteractive()) return;
+        try { pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP, "rcvrswitch:show").acquire(1000); }
+        catch (RuntimeException ignored) { } // the input is open, only not visible yet
     }
     /** Brings an app back to the screen, or the home screen if it can't be opened. */
     static boolean reopen(Context c, String app) {

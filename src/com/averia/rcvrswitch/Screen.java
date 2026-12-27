@@ -18,6 +18,9 @@ final class Screen {
     /** The receiver was showing, by our best guess, when that device came on. */
     private boolean overReceiver;
     private boolean covered, known, input, receiver, off;
+    /** The TV reports its screensaver as if it was turned off. What was on the screen is kept, because it is still there underneath. */
+    private boolean dreaming, waking;
+    private Runnable awake;
     /** The port the receiver is on, and the one the TV says it is showing: "" if it doesn't say. Without that, "receiver" is our best guess. */
     private String receiverPort = "", port = "";
 
@@ -25,16 +28,24 @@ final class Screen {
 
     /** The TV was turned off or on. TVs open and close screens on their own while off; that is not leaving. */
     void power(boolean on) {
-        off = !on; covered = false;
-        if (off) { front = under = ""; known = input = receiver = console = overReceiver = false; }
+        off = !on; covered = false; waking = on && dreaming; dreaming = false;
+        if (off) {
+            String f = front, u = under; boolean k = known, i = input, r = receiver, c = console, o = overReceiver;
+            awake = () -> { front = f; under = u; known = k; input = i; receiver = r; console = c; overReceiver = o; };
+            front = under = ""; known = input = receiver = console = overReceiver = false; }
     }
 
     /** The TV was restarted, which closes every screen without recording it. */
-    void restarted() { power(false); power(true); }
+    void restarted() { power(false); awake = null; power(true); }
 
     /** An app's screen came to the front. Returns true if this completes leaving the input screen. */
     boolean resumed(String app, String screen, long at, long switchedAt, String self) {
-        if (screen != null && screen.startsWith("android.service.dreams.")) return false; // screensaver
+        if (screen != null && screen.startsWith("android.service.dreams.")) { // screensaver
+            if (off && awake != null) { awake.run(); off = false; dreaming = true; }
+            return false;
+        }
+        boolean back = (dreaming || waking) && app.equals(front); dreaming = waking = false;
+        if (back) return false; // the screensaver is gone, and the same screen is there again
         boolean ours = at >= switchedAt && at - switchedAt <= SWITCH_MS;
         if (ours && !app.equals(self)) inputApp = app;
         String last = front; front = app; overReceiver = false;
@@ -52,7 +63,7 @@ final class Screen {
     }
     /** An app's screen is fully hidden; a small panel on top of it doesn't count. Returns true if the input was left. */
     boolean stopped(String app) {
-        if (inputApp.isEmpty() || !app.equals(inputApp)) return false;
+        if (dreaming || inputApp.isEmpty() || !app.equals(inputApp)) return false;
         if (front.isEmpty() || front.equals(inputApp)) { covered = !off; return false; }
         known = true; input = console = false; return !off;
     }

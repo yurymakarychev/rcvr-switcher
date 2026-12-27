@@ -44,7 +44,7 @@ public final class WatchService extends Service {
     };
     private final BroadcastReceiver screen = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
-            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { movedOn = interrupted = false; synchronized (tv) { tv.unsure(); } }
+            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { movedOn = interrupted = false; synchronized (tv) { tv.unsure(); tv.power(false); } }
             screenChanged = true; poke();
         }
     };

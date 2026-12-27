@@ -169,6 +169,13 @@ public final class Tests {
         eq("app just started, console comes on: noticed", leave("+home *tv -home PS IN:ps"), "[-4]"); eq("the same, chosen by hand", leave("+home *tv -home IN:ps"), "[-3]");
         eq("app just started, TV already on the receiver, then music: noticed", leave("+home +tv -home SW PS IN:ps"), "[-5]");
         eq("console came on, but Home was chosen first: not that", leave("+home *tv -home PS +home -tv +tv IN:ps"), "[5]"); eq("first thing said is the receiver: not left", leave("+home *tv -home IN:nad"), "[]");
+        String sleep = " OFF +DREAM -home";
+        eq("music during the screensaver: back to home afterwards", back("+home *tv -home +home -tv" + sleep + " ON *tv"), "home");
+        eq("music during the screensaver, woken a moment later", back("+home *tv -home +home -tv" + sleep + " *tv ON"), "home");
+        eq("screensaver over an app: back to that app", back("+home *tv +yt -tv OFF +DREAM -yt ON *tv"), "yt");
+        eq("screensaver over the receiver: not left", leave("+home *tv -home OFF +DREAM -tv ON +tv"), "[]"); eq("and still known to be showing", screen("+home *tv -home OFF +DREAM -tv ON +tv", new ArrayList<>()).showsReceiver(), true);
+        eq("leaving after the screensaver: noticed", leave("+home *tv -home OFF +DREAM -tv ON +tv +home -tv"), "[9]");
+        eq("screensaver, then the TV was turned off: nothing is known", blocks("+home *tv -home +home -tv" + sleep + " OFF ON"), true); eq("screensaver over home: no console is showing", blocks("+home *tv -home +home -tv" + sleep), false);
         eq("receiver announced twice: not left", leave(nad + " IN:nad"), "[]");
         eq("console off, TV says it was showing: back to the music", off(nad + " IN:ps", false, true, true), R); eq("no music: back to Home", off(nad + " IN:ps", true, true, false), "home");
         eq("console off, TV says the receiver is showing: stays", off(nad + " PS IN:ps IN:nad", false, false, true), null); eq("TV says another input is showing: stays", off(nad + " IN:box", false, false, true), null);
