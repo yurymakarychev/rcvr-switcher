@@ -82,6 +82,9 @@ final class Screen {
     boolean sure() { return !port.isEmpty(); }
     private boolean onReceiver() { return sure() ? port.equals(receiverPort) : receiver; }
 
+    /** Whether the TV shows the given port, or may show it. */
+    boolean mayShow(String device) { return known && input && !off && (sure() ? port.equals(device) : !receiver); }
+
     /** Whether the TV shows the receiver, as far as we know: someone may have chosen another input since. */
     boolean showsReceiver() { return known && input && onReceiver(); }
     /** Stands for the receiver in the answer below. */

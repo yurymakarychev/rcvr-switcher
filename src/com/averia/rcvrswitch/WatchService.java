@@ -7,7 +7,7 @@ import android.media.tv.TvInputManager;
 import android.os.*;
 import android.provider.Settings;
 import java.io.IOException;
-import java.net.HttpURLConnection;
+import java.net.*;
 import java.util.*;
 
 /** Runs while the TV is on: watches the player and switches the TV when music starts. */
@@ -24,7 +24,9 @@ public final class WatchService extends Service {
     private static final long OFF_MS = 3000;
     private volatile String offPort = "";
     private volatile long offAt; // when another HDMI device turned off; 0: not, or already handled
-    private final Set<String> portsOn = new HashSet<>(); // used on the main thread only
+    private final Set<String> portsOn = Collections.synchronizedSet(new HashSet<>());
+    private final Map<String, PlayStation> consoles = new HashMap<>(); // by port; guarded by itself
+    private volatile String consoleOff; // the port of a PlayStation that said it turned off
     private boolean played; // music has played since the TV was turned on; used by the loop only
     private String before; // the last music seen before this service started
     private Screen tv; // guarded by itself
@@ -35,7 +37,7 @@ public final class WatchService extends Service {
             // Only the TV's HDMI ports count: some TVs also list the device behind a port separately.
             if (id.equals(new Prefs(WatchService.this).input()) || Inputs.find(WatchService.this, id) == null) return;
             if (state == TvInputManager.INPUT_STATE_CONNECTED) {
-                offAt = 0; if (portsOn.add(id)) synchronized (tv) { tv.deviceTurnedOn(); }
+                offAt = 0; if (portsOn.add(id)) { synchronized (tv) { tv.deviceTurnedOn(); } synchronized (consoles) { console(id).portOn(SystemClock.elapsedRealtime()); } }
             } else if (portsOn.remove(id)) { offPort = id; offAt = SystemClock.elapsedRealtime(); }
         }
     };
@@ -56,7 +58,7 @@ public final class WatchService extends Service {
     };
     private volatile boolean movedOn; // from the receiver straight to another input
     private volatile boolean interrupted; // the music was paused because of that, so it is what to go back to
-    private Thread worker, leaver;
+    private Thread worker, leaver, asker;
     private Players search;
 
     static void start(Context c) { start(c, false); }
@@ -83,12 +85,13 @@ public final class WatchService extends Service {
         run = true;
         worker = new Thread(this::loop, "watch"); worker.start();
         leaver = new Thread(this::watchLeaving, "leaving"); leaver.start();
+        asker = new Thread(this::askConsole, "console"); asker.start();
     }
     @Override public int onStartCommand(Intent i, int f, int id) { if (i != null && i.getBooleanExtra("now", false)) { armNow = true; poke(); }
         if (i != null && i.getBooleanExtra("restarted", false) && !before.isEmpty()) { restarted = true; poke(); } return START_STICKY; }
     @Override public void onDestroy() { run = false; unregisterReceiver(screen); unregisterReceiver(inputs);
         TvInputManager m = getSystemService(TvInputManager.class); if (m != null) m.unregisterCallback(ports);
-        poke(); worker.interrupt(); leaver.interrupt(); search.stop(); status = R.string.st_off; }
+        poke(); worker.interrupt(); leaver.interrupt(); asker.interrupt(); search.stop(); status = R.string.st_off; }
     @Override public IBinder onBind(Intent i) { return null; }
 
     /** Something changed on our side: stop waiting for the player and look again now. */
@@ -174,11 +177,58 @@ public final class WatchService extends Service {
                 if (look() && !catchUp && p.pause() && streaming) pauseMusic(R.string.st_paused);
                 if (movedOn) { movedOn = false; if (p.pause() && streaming) interrupted = pauseMusic(R.string.st_paused); }
                 if (endedAt != 0 && SystemClock.elapsedRealtime() - endedAt >= END_MS) { endedAt = 0; if (p.goBack()) goBack(); }
-                if (offAt != 0 && SystemClock.elapsedRealtime() - offAt >= OFF_MS) { offAt = 0; if (!catchUp && p.goBack()) deviceOff(); }
+                if (offAt != 0 && SystemClock.elapsedRealtime() - offAt >= OFF_MS) { offAt = 0; if (!catchUp && p.goBack()) deviceOff(offPort); }
+                String c = consoleOff; if (c != null) { consoleOff = null; if (!catchUp && p.goBack()) deviceOff(c); }
                 catchUp = false; wait = streaming ? 300 : 1000;
             }
             try { Thread.sleep(wait); } catch (InterruptedException x) { if (!run) return; }
         }
+    }
+    private PlayStation console(String port) {
+        PlayStation x = consoles.get(port);
+        if (x == null) consoles.put(port, x = new PlayStation(new Prefs(this).p.getString("console:" + port, "")));
+        return x;
+    }
+    /** While a PlayStation may be on the screen, asks it every second whether it is still on. */
+    private void askConsole() {
+        PowerManager pm = getSystemService(PowerManager.class); Prefs p = new Prefs(this);
+        InetAddress at = null; int silent = 0; byte[] buf = new byte[2048];
+        try (DatagramSocket s = new DatagramSocket()) {
+            s.setBroadcast(true);
+            while (run) {
+                String port = null; boolean learning = false; long began = SystemClock.elapsedRealtime();
+                if (!portsOn.isEmpty() && pm.isInteractive() && p.goBack() && canSeeLeaving(this))
+                    for (Inputs.Port x : Inputs.all(this)) {
+                        if (!x.on() || x.id.equals(p.input()) || !PlayStation.is(x.label)) continue;
+                        boolean l, shown; synchronized (consoles) { l = console(x.id).learning(began); } synchronized (tv) { shown = tv.mayShow(x.id); }
+                        if (l || shown) { port = x.id; learning = l; if (shown) break; }
+                    }
+                if (port == null) { at = null; Thread.sleep(1000); continue; }
+                if (learning || silent > 4) at = null;
+                ask(s, at); boolean answered = false;
+                for (long left; (left = began + 1000 - SystemClock.elapsedRealtime()) > 0; ) try {
+                    s.setSoTimeout((int) left);
+                    DatagramPacket r = new DatagramPacket(buf, buf.length); s.receive(r);
+                    String[] a = PlayStation.parse(buf, r.getLength()); if (a == null) continue;
+                    synchronized (consoles) {
+                        PlayStation c = console(port); String known = c.id;
+                        if (c.heard(a[0], a[1].equals("on"), SystemClock.elapsedRealtime())) consoleOff = port;
+                        if (!known.equals(c.id)) p.p.edit().putString("console:" + port, c.id).apply();
+                        if (a[0].equals(c.id)) { at = r.getAddress(); answered = true; }
+                    }
+                } catch (SocketTimeoutException e) { break; } catch (IOException e) { Thread.sleep(200); }
+                silent = answered ? 0 : silent + 1;
+            }
+        } catch (InterruptedException | SocketException e) { } // stopping, or no network: the HDMI signal still tells, only later
+    }
+    private static void ask(DatagramSocket s, InetAddress at) {
+        List<InetAddress> to = new ArrayList<>();
+        if (at != null) to.add(at);
+        else try { for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces()))
+            if (n.isUp() && !n.isLoopback()) for (InterfaceAddress a : n.getInterfaceAddresses()) if (a.getBroadcast() != null) to.add(a.getBroadcast());
+        } catch (SocketException e) { return; } // no network right now
+        for (InetAddress a : to) for (int i = 0; i < PlayStation.PORTS.length; i++)
+            try { s.send(new DatagramPacket(PlayStation.QUERIES[i], PlayStation.QUERIES[i].length, a, PlayStation.PORTS[i])); } catch (IOException ignored) { }
     }
     /** The music is over: show what was on the screen before it, unless someone may be using a protected device. */
     private void goBack() {
@@ -189,11 +239,11 @@ public final class WatchService extends Service {
         if (Inputs.reopen(this, app)) { status = R.string.st_back; holdStatus = SystemClock.elapsedRealtime() + 60_000; }
     }
     /** Another HDMI device turned off: show the music if it is playing, or what was on before. */
-    private void deviceOff() {
+    private void deviceOff(String device) {
         if (!Settings.canDrawOverlays(this)) return;
         Prefs p = new Prefs(this); Set<String> g = p.guarded(); boolean guarded = false, other = false; String next;
-        for (Inputs.Port x : Inputs.all(this)) if (x.on() && !x.id.equals(p.input())) { other = true; guarded |= g.contains(x.id); }
-        synchronized (tv) { next = tv.afterDevice(offPort, guarded, other, streaming || interrupted); }
+        for (Inputs.Port x : Inputs.all(this)) if (x.on() && !x.id.equals(p.input()) && !x.id.equals(device)) { other = true; guarded |= g.contains(x.id); }
+        synchronized (tv) { next = tv.afterDevice(device, guarded, other, streaming || interrupted); }
         if (next == null) return;
         if (!next.equals(Screen.RECEIVER)) Inputs.reopen(this, next);
         else if (showReceiver(true) && streaming) { status = R.string.st_sw; holdStatus = SystemClock.elapsedRealtime() + 60_000; }

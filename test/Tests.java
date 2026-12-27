@@ -31,6 +31,14 @@ public final class Tests {
     static String back(String s) { return screen(s, new ArrayList<>()).back(); }
     static String off(String s) { return off(s, false, false, false); }
     static String off(String s, boolean guarded, boolean other, boolean music) { return screen(s, new ArrayList<>()).afterDevice("ps", guarded, other, music); }
+    /** "t:id+" = at that second the PlayStation says it is on, "-" = off, "t:PORT" = the HDMI port came on. Returns when "turned off" was reported, and who is linked. */
+    static String ps(String linked, String s) {
+        PlayStation p = new PlayStation(linked); List<String> r = new ArrayList<>();
+        for (String x : s.split(" ")) { String t = x.substring(0, x.indexOf(':')), w = x.substring(t.length() + 1); long at = Long.parseLong(t) * 1000;
+            if (w.equals("PORT")) p.portOn(at); else if (p.heard(w.substring(0, w.length() - 1), w.endsWith("+"), at)) r.add(t); }
+        return r + p.id;
+    }
+    static String psAnswer(String s) { byte[] b = s.getBytes(StandardCharsets.UTF_8); return Arrays.toString(PlayStation.parse(b, b.length)); }
     static boolean ended(String service, String state, String last) { return Net.read("<status><service>" + service + "</service><state>" + state + "</state></status>").ended(last); }
     static void txt(java.io.ByteArrayOutputStream o, String k, String v) { for (String s : new String[]{k, v}) { byte[] b = s.getBytes(StandardCharsets.UTF_8); o.write(b.length); o.write(b, 0, b.length); } }
     static boolean failsToRead(int port) { try { Net.status("127.0.0.1", port); return false; } catch (Exception e) { return true; } }
@@ -164,6 +172,17 @@ public final class Tests {
         eq("chose the receiver again after the console: the end still goes back", back(nad + " IN:ps IN:nad"), "home"); eq("on the console when the music ends: stays", back(nad + " IN:ps"), null);
         Screen d = screen(nad + " IN:ps", new ArrayList<>()); d.switched(true); eq("back from the console, then the music ends: home", d.back(), "home"); eq("and the receiver is showing", d.showsReceiver(), true);
         eq("knows the receiver is showing", screen("+home *tv -home", new ArrayList<>()).showsReceiver(), true); eq("not after the console took over", screen("+home *tv -home PS", new ArrayList<>()).showsReceiver(), false);
+        eq("PlayStation: on", psAnswer("HTTP/1.1 200 Ok\nhost-id:AB12\nhost-type:PS5\n"), "[AB12, on]"); eq("PlayStation: rest mode", psAnswer("HTTP/1.1 620 Server Standby\r\nhost-id:AB12\r\n"), "[AB12, off]");
+        eq("other answers mean nothing", psAnswer("pX\u0001\u0002") + psAnswer("") + psAnswer("HTTP/1.1 500 Error\nhost-id:AB12\n") + psAnswer("HTTP/1.1 200 Ok\n"), "nullnullnullnull");
+        eq("PlayStation ports", PlayStation.is("HDMI 4 · PlayStation 5") && PlayStation.is("HDMI 1 · PS4"), true); eq("other ports", PlayStation.is("HDMI 2 · Xbox") || PlayStation.is("HDMI 3 (eARC/ARC)"), false);
+        eq("as recorded: learned when it came on, off after two answers", ps("", "0:PORT 0:a- 1:a- 8:a+ 9:a+ 24:a- 25:a- 26:a-"), "[25]a");
+        eq("one stray answer isn't off", ps("a", "0:a+ 1:a- 2:a+ 3:a- 4:a+"), "[]a"); eq("off before it was seen on: nothing", ps("a", "0:a- 1:a- 2:a-"), "[]a");
+        eq("on again, off again", ps("a", "0:a+ 1:a- 2:a- 9:a+ 10:a- 11:a-"), "[2, 11]a"); eq("not linked: nothing", ps("", "0:a+ 1:a- 2:a-"), "[]");
+        eq("one in another room was already on: not that one", ps("", "0:PORT 0:b+ 1:b+ 5:b+ 8:a+ 9:b- 10:b- 11:a- 12:a-"), "[12]a"); eq("another room turns off: nothing", ps("a", "0:a+ 0:b+ 1:b- 2:b- 3:b-"), "[]a");
+        eq("another room comes on later: nothing", ps("a", "0:PORT 8:a+ 12:b+ 13:b- 14:b-"), "[]a"); eq("too long after the port: not learned", ps("", "0:PORT 60:a+ 61:a- 62:a-"), "[]");
+        eq("a new console on the port: learned", ps("a", "0:PORT 8:c+ 20:c- 21:c-"), "[21]c");
+        eq("may show the console: the TV says so", screen(nad + " IN:ps", new ArrayList<>()).mayShow("ps"), true); eq("not while the receiver shows", screen(nad, new ArrayList<>()).mayShow("ps"), false);
+        eq("not on Home", screen("+home PS", new ArrayList<>()).mayShow("ps"), false); eq("TV says nothing, console came on: maybe", screen("+home *tv -home PS", new ArrayList<>()).mayShow("ps"), true);
         eq("disconnected: ended", ended("", "stop", "AirPlay20"), true); eq("disconnected, older music listed: ended", ended("AppleMusic", "stop", "AirPlay20"), true);
         eq("disconnected, older music paused: ended", ended("Spotify", "pause", "AirPlay20"), true); eq("paused: not ended", ended("AirPlay", "pause", "AirPlay20"), false);
         eq("playing: not ended", ended("AirPlay", "stream", "AirPlay20"), false); eq("between devices: not ended", ended("AirPlay", "connecting", "AirPlay20"), false);

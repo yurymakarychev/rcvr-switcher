@@ -9,11 +9,13 @@ Effective 26 December 2026. Developer: Averia Electronics, Inc. ([averia.com](ht
 - It looks for audio players and receivers that use BluOS or Yamaha MusicCast.
 - It asks the player you chose whether music is playing. The player's answer can include details such as the song title. The app uses the answer only to notice when music starts, and doesn't save it.
 - It can tell that player to pause the music.
+- While a PlayStation connected to the TV may be on the screen, it asks PlayStations on the network whether they are on.
 
 ## What the app keeps on your TV
 
 - The player's name, model, identifier and network address
 - The HDMI ports and options you chose
+- The identifier of a PlayStation connected to the TV
 - Which app shows HDMI inputs on your TV, and when Rcvr Switch last switched the input
 - What kind of source played last, such as AirPlay, and the number the player gave that connection
 
