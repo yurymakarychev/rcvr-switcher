@@ -1,8 +1,23 @@
 # Rcvr Switch
 
-An Android TV app that switches the TV to your receiver's HDMI port when someone plays music on it, so you see and hear the music without touching the TV remote.
+An Android TV app that switches the TV to your receiver's HDMI port when someone plays music on it, so you see and hear the music without touching the TV remote. It can also turn the TV on for the music, and off again afterwards.
 
 **[Watch it work](https://www.youtube.com/watch?v=KyI-2DTzobU)** (3½ minutes): music starts, and the TV turns on by itself.
+
+## What it does
+
+- **Switches the TV to your receiver** as soon as music starts
+- **Goes back** to what was on before when the music ends, or when another HDMI device turns off
+- **Turns the TV on** when music starts (optional, new)
+- **Turns it off again** a minute after that music ends (optional, new)
+- **Never interrupts a game:** choose your console's HDMI port, and you get a small message instead of a switch
+- **Pauses the music** when you leave the receiver's screen
+- **Ends the screensaver** when music starts (new)
+- **Starts by itself** with the TV
+
+It's for Android TV and Google TV only, not for phones or tablets.
+
+## What it works with
 
 It reacts to anything the receiver plays through BluOS: AirPlay, Spotify, TIDAL, Bluetooth, radio or music from the BluOS app. It works with receivers and players that use BluOS and send a picture to the TV by HDMI, such as the NAD T 778.
 
@@ -36,12 +51,17 @@ The app guides you through it, in English or Russian:
 5. **Allow "Usage access" (recommended).** It lets the app see when a protected device is on the screen, pause the music when someone leaves the receiver's screen, and go back when the music ends. Without it, a protected device blocks switching whenever it is turned on.
 6. **Try it.**
 
+## Turning the TV on and off
+
+Both options are on the app's main screen, and both are off until you choose them.
+
+- **Turn on the TV when music starts**: the app then keeps the TV from falling into deep sleep, so it can hear the music. This uses more power while the TV is off, and any music on the receiver turns the TV on, at night too. The TV must stay on the network while it is off: on a Sony, choose **Settings > Network & Internet > Remote start > On (Powered on by apps)**. The receiver's picture appears a few seconds after the TV comes on, because the TV has to start first. If you turn the TV off while music is playing, that music doesn't turn it on again, unless it was paused for more than ten minutes.
+- **Turn it off again a minute after that music ends** (appears once the first option is on). Only for music that turned the TV on, and only if nobody has used the TV for something else. A message appears for the last 15 seconds, and any button keeps the TV on. Android only lets a "device admin app" turn the screen off, so the TV asks you to allow that. While it is allowed, Android won't uninstall the app: turn this option off first. Not every TV supports it, and it needs Usage access.
+
 ## Good to know
 
 - The TV switches as soon as music starts, resumes after a pause, or moves to another phone or computer.
-- If the TV's screensaver is on, the app ends it. A TV that is turned off stays off, unless you choose otherwise:
-- **Turn on the TV when music starts** (off by default). The app then keeps the TV from falling into deep sleep, so it can hear the music. This uses more power while the TV is off, and any music on the receiver turns the TV on, at night too. The TV must stay on the network while it is off: on a Sony, choose **Settings > Network & Internet > Remote start > On (Powered on by apps)**. The receiver's picture appears a few seconds after the TV comes on, because the TV has to start first. If you turn the TV off while music is playing, that music doesn't turn it on again, unless it was paused for more than ten minutes.
-- **Turn it off again a minute after that music ends** (off by default, appears below the option above). Only for music that turned the TV on, and only if nobody has used the TV for something else. A message appears for the last 15 seconds, and any button keeps the TV on. Android only lets a "device admin app" turn the screen off, so the TV asks you to allow that. While it is allowed, Android won't uninstall the app: turn this option off first. Not every TV supports it, and it needs Usage access.
+- If the TV's screensaver is on, the app ends it. A TV that is turned off stays off, unless you turn on the option above.
 - If you change the input back yourself, the TV stays there until someone starts music again.
 - Sound from the receiver's own inputs, such as the TV or a games console, never counts as music.
 - If the receiver is grouped with other rooms in BluOS or MusicCast, the app never pauses the music, because that would stop it in every room.
