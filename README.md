@@ -21,7 +21,7 @@ If Google Play doesn't offer it on your TV yet, you can install it yourself:
 3. When Android asks, allow the downloader to install unknown apps, then choose **Install**.
 4. Afterwards, turn that permission off again.
 
-This is version 2.23, for Android 8 or newer. Its SHA-256 is `ef0adb4b05359b9c6080675a14f2a399916dd43f3bc870c1187739b4b487e8ec`.
+This is version 2.23, for Android 8 or newer. Its SHA-256 is `1620d0909d5eb847d9157e95f8ff3280ced5eaaaf90761bb857aa182fd5744e7`.
 
 This copy doesn't update itself. To move to the one from Google Play, you may have to uninstall this one first and go through the setup again.
 
