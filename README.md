@@ -19,7 +19,7 @@ The app isn't on Google Play yet. Until then you can install it yourself:
 3. When Android asks, allow the downloader to install unknown apps, then choose **Install**.
 4. Afterwards, turn that permission off again.
 
-This is version 2.19, for Android 8 or newer. Its SHA-256 is `126db72785e62e097c7751a25fdcef5960aa5c3c3aa5bc754c6a3f9ad3b264ec`.
+This is version 2.20, for Android 8 or newer. Its SHA-256 is `81cf894f27a4072e9c029efaac6922d10db26c0f5f9f7e6c1cd78abf41451aa5`.
 
 This version doesn't update itself. When the app is on Google Play, you may have to uninstall this one first and go through the setup again.
 
