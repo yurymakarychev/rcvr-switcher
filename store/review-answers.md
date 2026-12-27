@@ -26,7 +26,7 @@ Needed so that Android lets the app switch the TV input while another app is ope
 
 ## Usage access
 
-Optional. The app reads which app came to or left the screen for two features the user can see: pausing the music when they leave the receiver's screen, and protecting a device only while it is on the screen. Apart from the name of the app that shows HDMI inputs, this is not saved, and none of it leaves the TV.
+Optional. The app reads which app came to or left the screen for three features the user can see: pausing the music when they leave the receiver's screen, going back to the app they were using when the music ends, and protecting a device only while it is on the screen. Apart from the name of the app that shows HDMI inputs, this is not saved, and none of it leaves the TV.
 
 ## Note for the reviewer
 
