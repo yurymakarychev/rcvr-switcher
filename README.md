@@ -19,7 +19,7 @@ The app isn't on Google Play yet. Until then you can install it yourself:
 3. When Android asks, allow the downloader to install unknown apps, then choose **Install**.
 4. Afterwards, turn that permission off again.
 
-This is version 2.20, for Android 8 or newer. Its SHA-256 is `81cf894f27a4072e9c029efaac6922d10db26c0f5f9f7e6c1cd78abf41451aa5`.
+This is version 2.22, for Android 8 or newer. Its SHA-256 is `a7845c508cedcf01c0bbc2535311ead2adf9ebbb80851c1f0bc580442a18f724`.
 
 This version doesn't update itself. When the app is on Google Play, you may have to uninstall this one first and go through the setup again.
 
@@ -37,6 +37,7 @@ The app guides you through it, in English or Russian:
 ## Good to know
 
 - The TV switches as soon as music starts, resumes after a pause, or moves to another phone or computer.
+- If the TV's screensaver is on, the app ends it. A TV that is turned off stays off.
 - If you change the input back yourself, the TV stays there until someone starts music again.
 - Sound from the receiver's own inputs, such as the TV or a games console, never counts as music.
 - If the receiver is grouped with other rooms in BluOS or MusicCast, the app never pauses the music, because that would stop it in every room.
