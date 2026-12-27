@@ -68,7 +68,7 @@ public final class WatchService extends Service {
     private volatile boolean screenOn;
     /** For how long after that the TV may still close the receiver's screen on its own; it is then opened once more. */
     private static final long SETTLE_MS = 20_000;
-    private volatile long wokeAt; // when we opened it; 0: long ago, already opened again, or someone pressed Home
+    private volatile long wokeAt; // when we opened it; 0: long ago, already opened again, or someone pressed Home or we left it ourselves
     /** How long the TV stays on after that music, and how long before the end it says so. */
     private static final long SLEEP_MS = 60_000, WARN_MS = 15_000;
     private volatile long sleepAt; // when to turn the TV off; 0: not
@@ -288,9 +288,11 @@ public final class WatchService extends Service {
         if (app == null || !Settings.canDrawOverlays(this)) return false;
         Set<String> g = new Prefs(this).guarded();
         if (!sure) for (Inputs.Port x : Inputs.all(this)) if (g.contains(x.id) && x.on()) return false; // it may be the one showing
-        if (!Inputs.reopen(this, app)) return false;
+        if (!leaveFor(app)) return false;
         status = R.string.st_back; holdStatus = SystemClock.elapsedRealtime() + 60_000; return true;
     }
+    /** Leaves the TV's inputs for an app. That is us, not the TV closing the receiver's screen, so it must not be opened again. */
+    private boolean leaveFor(String app) { wokeAt = 0; return Inputs.reopen(this, app); }
     /** Another HDMI device turned off: show the music if it is playing, or what was on before. */
     private void deviceOff(String device) {
         if (!Settings.canDrawOverlays(this)) return;
@@ -298,7 +300,7 @@ public final class WatchService extends Service {
         for (Inputs.Port x : Inputs.all(this)) if (x.on() && !x.id.equals(p.input()) && !x.id.equals(device)) { other = true; guarded |= g.contains(x.id); }
         synchronized (tv) { next = tv.afterDevice(device, guarded, other, streaming || interrupted); }
         if (next == null) return;
-        if (!next.equals(Screen.RECEIVER)) Inputs.reopen(this, next);
+        if (!next.equals(Screen.RECEIVER)) leaveFor(next);
         else if (showReceiver(true) && streaming) { status = R.string.st_sw; holdStatus = SystemClock.elapsedRealtime() + 60_000; }
     }
     /** Music started while the TV was off. Nobody is watching anything, so there is nothing to protect. */
