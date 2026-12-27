@@ -46,8 +46,8 @@ final class Inputs {
     }
     /** Brings an app back to the screen, or the home screen if it can't be opened. */
     static boolean reopen(Context c, String app) {
-        Intent i = c.getPackageManager().getLeanbackLaunchIntentForPackage(app);
-        if (i == null) i = c.getPackageManager().getLaunchIntentForPackage(app);
+        Intent i = app.isEmpty() ? null : c.getPackageManager().getLeanbackLaunchIntentForPackage(app);
+        if (i == null && !app.isEmpty()) i = c.getPackageManager().getLaunchIntentForPackage(app);
         Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
         for (Intent x : i == null ? new Intent[]{home} : new Intent[]{i, home})
             try { c.startActivity(x.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true; } catch (RuntimeException ignored) { }

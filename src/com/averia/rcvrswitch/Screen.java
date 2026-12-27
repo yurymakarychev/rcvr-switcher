@@ -9,6 +9,10 @@ final class Screen {
     private String front = "";
     /** The app that was on the screen before we switched to the receiver. */
     private String previous = "";
+    /** The app that was on the screen before the TV's input screen, whatever opened it. */
+    private String under = "";
+    /** A protected device was turned on, and the input screen has been showing since. */
+    private boolean console;
     private boolean covered, known, input, receiver, off;
 
     Screen(String inputApp) { this.inputApp = inputApp; }
@@ -16,7 +20,7 @@ final class Screen {
     /** The TV was turned off or on. TVs open and close screens on their own while off; that is not leaving. */
     void power(boolean on) {
         off = !on; covered = false;
-        if (off) { front = ""; known = input = receiver = false; }
+        if (off) { front = under = ""; known = input = receiver = console = false; }
     }
 
     /** The TV was restarted, which closes every screen without recording it. */
@@ -27,25 +31,40 @@ final class Screen {
         if (screen != null && screen.startsWith("android.service.dreams.")) return false; // screensaver
         boolean ours = at >= switchedAt && at - switchedAt <= SWITCH_MS;
         if (ours && !app.equals(self)) inputApp = app;
-        String under = front; front = app;
+        String last = front; front = app;
         boolean isInput = app.equals(inputApp), left = covered && !isInput;
         covered = false;
         if (isInput) {
             if (!ours || input && !receiver) previous = ""; // which input was showing can't be known
-            else if (!input) previous = under;
+            else if (!input) previous = last;
+            if (!input) under = last;
+            if (ours) console = false;
             known = input = true; receiver = ours;
         }
-        else if (left || !input) { known = !inputApp.isEmpty(); input = false; } // else it may be a small panel on top
+        else if (left || !input) { known = !inputApp.isEmpty(); input = console = false; } // else it may be a small panel on top
         return left && !off;
     }
     /** An app's screen is fully hidden; a small panel on top of it doesn't count. Returns true if the input was left. */
     boolean stopped(String app) {
         if (inputApp.isEmpty() || !app.equals(inputApp)) return false;
         if (front.isEmpty() || front.equals(inputApp)) { covered = !off; return false; }
-        known = true; input = false; return !off;
+        known = true; input = console = false; return !off;
     }
     /** A protected device was just turned on. TVs then show it, also when the receiver was on screen. */
-    void protectedTurnedOn() { receiver = false; }
+    void protectedTurnedOn() { receiver = false; console = true; }
+
+    /** We switched to the receiver. If the input screen was already showing, the TV doesn't report anything. */
+    void switched() {
+        if (!input) return;
+        if (!receiver) previous = console ? under : "";
+        receiver = true; console = false;
+    }
+    /** Whether the TV shows the receiver, as far as we know: someone may have chosen another input since. */
+    boolean showsReceiver() { return known && input && receiver; }
+    /** Whether the TV shows one of its inputs. */
+    boolean showsInput() { return known && input && !off; }
+    /** A protected device that was on the screen turned off: the app to go back to, "" for the home screen, or null to stay. */
+    String afterProtected() { return showsInput() && console ? under : null; }
 
     /** The app to go back to when the music ends; null if the receiver isn't on the screen because of us, or it isn't known. */
     String back() { return known && input && receiver && !off && !covered && !previous.isEmpty() ? previous : null; }

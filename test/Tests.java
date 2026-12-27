@@ -18,17 +18,18 @@ public final class Tests {
             if (c == 'R') t.reset(); else if (c == 'B') t.resume("7"); else if (c == 'A') t.arm(); else if (t.update(c != '.', c == '.' ? "" : "" + c)) r.add(i); }
         return r.toString();
     }
-    /** "+app" = came to the front, "*app" = the same, caused by our switch, "-app" = fully hidden, "PS" = protected device turned on, OFF/ON/RESTART = the TV. */
+    /** "+app" = came to the front, "*app" = the same, caused by our switch, "-app" = fully hidden, "PS" = protected device turned on, "SW" = we switched to the receiver, OFF/ON/RESTART = the TV. */
     static Screen screen(String s, List<Integer> left) {
         Screen l = new Screen("tv"); String[] x = s.split(" ");
         for (int i = 0; i < x.length; i++) { String app = x[i].substring(1); char c = x[i].charAt(0); long at = 100_000L * (i + 1);
-            if (x[i].equals("OFF")) l.power(false); else if (x[i].equals("RESTART")) l.restarted(); else if (x[i].equals("ON")) l.power(true); else if (x[i].equals("PS")) l.protectedTurnedOn();
+            if (x[i].equals("OFF")) l.power(false); else if (x[i].equals("RESTART")) l.restarted(); else if (x[i].equals("ON")) l.power(true); else if (x[i].equals("PS")) l.protectedTurnedOn(); else if (x[i].equals("SW")) l.switched();
             else if (c == '-' ? l.stopped(app) : l.resumed(app, app.equals("DREAM") ? "android.service.dreams.DreamActivity" : "Main", at, c == '*' ? at - 500 : at - 50_000, "me")) left.add(i); }
         return l;
     }
     static String leave(String s) { List<Integer> r = new ArrayList<>(); screen(s, r); return r.toString(); }
     static boolean blocks(String s) { return screen(s, new ArrayList<>()).mayShowProtected(); }
     static String back(String s) { return screen(s, new ArrayList<>()).back(); }
+    static String off(String s) { return screen(s, new ArrayList<>()).afterProtected(); }
     static boolean ended(String service, String state, String last) { return Net.read("<status><service>" + service + "</service><state>" + state + "</state></status>").ended(last); }
     static void txt(java.io.ByteArrayOutputStream o, String k, String v) { for (String s : new String[]{k, v}) { byte[] b = s.getBytes(StandardCharsets.UTF_8); o.write(b.length); o.write(b, 0, b.length); } }
     static boolean failsToRead(int port) { try { Net.status("127.0.0.1", port); return false; } catch (Exception e) { return true; } }
@@ -137,6 +138,16 @@ public final class Tests {
         eq("another input was showing: stays", back("+home +tv -home *tv"), null); eq("console turned on since: stays", back("+yt *tv -yt PS"), null);
         eq("TV off and on since: stays", back("+yt *tv -yt OFF +tv ON"), null); eq("TV restarted since: stays", back("+yt *tv -yt RESTART +home"), null);
         eq("panel over the receiver: still back", back("+yt *tv -yt +panel"), "yt"); eq("second visit goes back to the newer app", back("+yt *tv -yt +home -tv *tv -home"), "home");
+        eq("console off, no music: back to YouTube", off("+yt PS +tv -yt"), "yt"); eq("the TV reports the console later: same", off("+yt +tv -yt PS"), "yt");
+        eq("console turned the TV on, then off: home screen", off("OFF ON PS +tv"), ""); eq("music, console, console off, no music: back to what was first", off("+yt *tv -yt PS"), "yt");
+        eq("left the console before it turned off: stays", off("+yt PS +tv -yt +home -tv"), null); eq("TV off and on since: stays", off("+yt PS +tv -yt OFF ON +tv"), null);
+        eq("console turned on, but another app stays on: stays", off("+yt PS"), null); eq("another input, console off in the background: stays", off("+home +tv -home"), null);
+        eq("on the receiver, console off in the background: stays", off("+home *tv -home"), null);
+        eq("music, console, back to the music: protects nothing", blocks("+yt *tv -yt PS SW"), false); eq("and the end of the music goes back to YouTube", back("+yt *tv -yt PS SW"), "yt");
+        eq("console, then music: the end goes back to YouTube", back("+yt PS +tv -yt SW"), "yt"); eq("console again after that: protected", blocks("+yt *tv -yt PS SW PS"), true);
+        eq("another input, then music: stays", back("+home +tv -home SW"), null); eq("second phone, nothing new reported: same way back", back("+yt *tv -yt SW"), "yt");
+        eq("switch from Home isn't confused with an input", back("+home SW"), null);
+        eq("knows the receiver is showing", screen("+home *tv -home", new ArrayList<>()).showsReceiver(), true); eq("not after the console took over", screen("+home *tv -home PS", new ArrayList<>()).showsReceiver(), false);
         eq("disconnected: ended", ended("", "stop", "AirPlay20"), true); eq("disconnected, older music listed: ended", ended("AppleMusic", "stop", "AirPlay20"), true);
         eq("disconnected, older music paused: ended", ended("Spotify", "pause", "AirPlay20"), true); eq("paused: not ended", ended("AirPlay", "pause", "AirPlay20"), false);
         eq("playing: not ended", ended("AirPlay", "stream", "AirPlay20"), false); eq("between devices: not ended", ended("AirPlay", "connecting", "AirPlay20"), false);

@@ -20,6 +20,10 @@ public final class WatchService extends Service {
     /** How long the music must be over before the TV goes back. One phone taking over from another takes less than a second. */
     private static final long END_MS = 4000;
     private volatile long endedAt; // 0: not ended, or already handled
+    /** How long a protected device must stay off, so a short loss of signal doesn't count. */
+    private static final long OFF_MS = 3000;
+    private volatile long offAt; // when a protected device turned off; 0: not, or already handled
+    private final Set<String> portsOn = new HashSet<>(); // used on the main thread only
     private boolean played; // music has played since the TV was turned on; used by the loop only
     private String before; // the last music seen before this service started
     private Screen tv; // guarded by itself
@@ -27,8 +31,10 @@ public final class WatchService extends Service {
     private long seen = System.currentTimeMillis() - Math.min(SystemClock.elapsedRealtime(), 12 * 3_600_000L);
     private final TvInputManager.TvInputCallback ports = new TvInputManager.TvInputCallback() {
         @Override public void onInputStateChanged(String id, int state) {
-            if (state == TvInputManager.INPUT_STATE_CONNECTED && new Prefs(WatchService.this).guarded().contains(id))
-                synchronized (tv) { tv.protectedTurnedOn(); }
+            if (!new Prefs(WatchService.this).guarded().contains(id)) return;
+            if (state == TvInputManager.INPUT_STATE_CONNECTED) {
+                offAt = 0; if (portsOn.add(id)) synchronized (tv) { tv.protectedTurnedOn(); }
+            } else if (portsOn.remove(id)) offAt = SystemClock.elapsedRealtime();
         }
     };
     private final BroadcastReceiver screen = new BroadcastReceiver() {
@@ -54,6 +60,7 @@ public final class WatchService extends Service {
         before = new Prefs(this).p.getString("lastSession", "");
         tv = new Screen(new Prefs(this).p.getString("tvApp", ""));
         TvInputManager m = getSystemService(TvInputManager.class);
+        for (Inputs.Port x : Inputs.all(this)) if (x.on()) portsOn.add(x.id);
         if (m != null) m.registerCallback(ports, new Handler(Looper.getMainLooper()));
         run = true;
         worker = new Thread(this::loop, "watch"); worker.start();
@@ -84,7 +91,7 @@ public final class WatchService extends Service {
             if (screenChanged) { screenChanged = false; t.reset(); etag = ""; }
             if (restarted) { restarted = false; t.resume(before); etag = ""; }
             if (armNow) { armNow = false; t.arm(); etag = ""; }
-            if (!pm.isInteractive()) { t.reset(); played = false; endedAt = 0; etag = ""; wait = 5000; }
+            if (!pm.isInteractive()) { t.reset(); played = streaming = false; endedAt = offAt = 0; etag = ""; wait = 5000; }
             else try {
                 boolean yamaha = Yamaha.is(p.playerId());
                 Net.Reading r = yamaha ? Yamaha.read(p.host(), p.port())
@@ -148,6 +155,7 @@ public final class WatchService extends Service {
             if (pm.isInteractive() && canSeeLeaving(this)) {
                 if (look() && !catchUp && p.pause() && streaming) pauseMusic(R.string.st_paused);
                 if (endedAt != 0 && SystemClock.elapsedRealtime() - endedAt >= END_MS) { endedAt = 0; if (p.goBack()) goBack(); }
+                if (offAt != 0 && SystemClock.elapsedRealtime() - offAt >= OFF_MS) { offAt = 0; if (!catchUp && p.goBack()) protectedOff(); }
                 catchUp = false; wait = streaming ? 300 : 1000;
             }
             try { Thread.sleep(wait); } catch (InterruptedException x) { if (!run) return; }
@@ -160,6 +168,21 @@ public final class WatchService extends Service {
         Set<String> g = new Prefs(this).guarded();
         for (Inputs.Port x : Inputs.all(this)) if (g.contains(x.id) && x.on()) return; // the TV doesn't say which port is showing
         if (Inputs.reopen(this, app)) { status = R.string.st_back; holdStatus = SystemClock.elapsedRealtime() + 60_000; }
+    }
+    /** A protected device turned off, so its input shows nothing: show the music if it is playing, or what was on before. */
+    private void protectedOff() {
+        if (!Settings.canDrawOverlays(this)) return;
+        Prefs p = new Prefs(this); Set<String> g = p.guarded(); boolean other = false, input, receiver; String app;
+        for (Inputs.Port x : Inputs.all(this)) if (x.on() && !x.id.equals(p.input())) { if (g.contains(x.id)) return; other = true; }
+        synchronized (tv) { input = tv.showsInput(); receiver = tv.showsReceiver(); app = tv.afterProtected(); }
+        if (!input || other && !receiver) return; // someone may be watching the other device
+        if (streaming || receiver) { if (showReceiver()) { status = R.string.st_sw; holdStatus = SystemClock.elapsedRealtime() + 60_000; } }
+        else if (app != null && !other) Inputs.reopen(this, app);
+    }
+    private boolean showReceiver() {
+        if (!Inputs.show(this, new Prefs(this).input())) return false;
+        synchronized (tv) { tv.switched(); }
+        return true;
     }
     /** Music that also plays in other rooms is left alone: pausing would stop it everywhere. */
     private boolean inOtherRooms() {
@@ -178,12 +201,14 @@ public final class WatchService extends Service {
         Prefs p = new Prefs(this); Set<String> g = p.guarded(); Inputs.Port on = null;
         for (Inputs.Port x : Inputs.all(this)) if (g.contains(x.id) && x.on()) { on = x; break; }
         if (on != null) {
-            boolean sees = canSeeLeaving(this), block;
+            boolean sees = canSeeLeaving(this), block, there;
             if (sees) look();
-            synchronized (tv) { block = !sees || tv.mayShowProtected(); }
+            synchronized (tv) { block = !sees || tv.mayShowProtected(); there = sees && tv.showsReceiver(); }
             if (block) { Notice.busy(this, on.label, inOtherRooms()); pauseMusic(R.string.st_skip); return R.string.st_skip; }
+            if (there) return R.string.st_play; // nothing to switch, and someone may have moved on to the protected device
         }
         if (!Settings.canDrawOverlays(this)) return R.string.st_perm;
-        return Inputs.show(this, p.input()) ? R.string.st_sw : R.string.st_fail;
+        if (canSeeLeaving(this)) look();
+        return showReceiver() ? R.string.st_sw : R.string.st_fail;
     }
 }

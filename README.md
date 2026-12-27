@@ -43,6 +43,8 @@ The app guides you through it, in English or Russian:
 - After a TV restart, Android can take about a minute to start the app. If someone starts AirPlay during that minute, the TV switches as soon as the app is running.
 - Music that was already playing when the TV was turned on doesn't switch the input. Music already playing when you finish setup or turn switching on does.
 - When the music ends or the phone disconnects, the TV goes back to the app that was on the screen before, after about five seconds. A pause doesn't count as the end. The TV stays on the receiver if a protected device is turned on, or if another HDMI input was showing before. You can turn going back off in the app. It needs Usage access.
+- When a protected device that was on the screen turns off, the TV goes back to the receiver if music is playing. Otherwise it goes back to the app that was on the screen before.
+- Many TVs turn a console on when you choose its HDMI port, even for a moment. The app then protects the console, although you may have moved on to the receiver. Turn the console off, or press Home and start the music again.
 - The app reads the player's status and, if you allow it, pauses the music. It never changes the player's settings.
 - Turning the TV off doesn't pause the music.
 - Pausing, going back, and protecting a device only while it is on the screen need Android 10 or newer.
