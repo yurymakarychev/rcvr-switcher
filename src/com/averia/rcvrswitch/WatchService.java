@@ -10,7 +10,7 @@ import java.io.IOException;
 import java.net.*;
 import java.util.*;
 
-/** Runs while the TV is on: watches the player and switches the TV when music starts. */
+/** Watches the player and switches the TV when music starts. While the TV is off it only does so if the user chose that. */
 public final class WatchService extends Service {
     static volatile int status = R.string.st_off;
     private volatile boolean run, armNow, restarted, screenChanged, poked;
@@ -44,7 +44,7 @@ public final class WatchService extends Service {
     };
     private final BroadcastReceiver screen = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
-            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { movedOn = interrupted = false; synchronized (tv) { tv.unsure(); tv.power(false); } }
+            stayAwake(); screenOn = Intent.ACTION_SCREEN_ON.equals(i.getAction()); if (!screenOn) { woke = movedOn = interrupted = false; stopSleep(); synchronized (tv) { tv.unsure(); tv.power(false); } }
             screenChanged = true; poke();
         }
     };
@@ -57,8 +57,23 @@ public final class WatchService extends Service {
             synchronized (tv) { if (tv.announced(port, new Prefs(c).input())) movedOn = true; else if (tv.showsReceiver()) movedOn = false; }
         }
     };
+    /** The Home button never reaches an app, but Android tells that it was pressed. */
+    private final BroadcastReceiver homeButton = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { wokeAt = 0; if (sleepAt != 0) keepOn(); }
+    };
     private volatile boolean movedOn; // from the receiver straight to another input
     private volatile boolean interrupted; // the music was paused because of that, so it is what to go back to
+    private volatile boolean woke; // we turned the TV on for the music, and nobody has used it for anything else since
+    /** Android has told every app that the screen is on. Apps are told one after another, so by then the TV's own services have started. */
+    private volatile boolean screenOn;
+    /** For how long after that the TV may still close the receiver's screen on its own; it is then opened once more. */
+    private static final long SETTLE_MS = 20_000;
+    private volatile long wokeAt; // when we opened it; 0: long ago, already opened again, or someone pressed Home
+    /** How long the TV stays on after that music, and how long before the end it says so. */
+    private static final long SLEEP_MS = 60_000, WARN_MS = 15_000;
+    private volatile long sleepAt; // when to turn the TV off; 0: not
+    private boolean warned; // used by watchLeaving only
+    private PowerManager.WakeLock awake;
     private Thread worker, leaver, asker;
     private Players search;
 
@@ -76,10 +91,14 @@ public final class WatchService extends Service {
         // If the player's address changed, find it again by its identity.
         search = new Players(this, x -> { Prefs p = new Prefs(this); if (x.id.equals(p.playerId())) { p.player(x); search.stop(); } });
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF); f.addAction(Intent.ACTION_SCREEN_ON); registerReceiver(screen, f);
+        awake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "rcvrswitch:listen");
+        awake.setReferenceCounted(false); stayAwake();
         before = new Prefs(this).p.getString("lastSession", "");
         tv = new Screen(new Prefs(this).p.getString("tvApp", ""));
         IntentFilter s = new IntentFilter(SONY + "action.INPUT_CHANGED");
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(inputs, s, Context.RECEIVER_EXPORTED); else registerReceiver(inputs, s);
+        IntentFilter h = new IntentFilter("android.intent.action.CLOSE_SYSTEM_DIALOGS");
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(homeButton, h, Context.RECEIVER_EXPORTED); else registerReceiver(homeButton, h);
         TvInputManager m = getSystemService(TvInputManager.class);
         for (Inputs.Port x : Inputs.all(this)) if (x.on()) portsOn.add(x.id);
         if (m != null) m.registerCallback(ports, new Handler(Looper.getMainLooper()));
@@ -90,10 +109,15 @@ public final class WatchService extends Service {
     }
     @Override public int onStartCommand(Intent i, int f, int id) { if (i != null && i.getBooleanExtra("now", false)) { armNow = true; poke(); }
         if (i != null && i.getBooleanExtra("restarted", false) && !before.isEmpty()) { restarted = true; poke(); } return START_STICKY; }
-    @Override public void onDestroy() { run = false; unregisterReceiver(screen); unregisterReceiver(inputs);
+    @Override public void onDestroy() { run = false; unregisterReceiver(screen); unregisterReceiver(inputs); unregisterReceiver(homeButton);
         TvInputManager m = getSystemService(TvInputManager.class); if (m != null) m.unregisterCallback(ports);
-        poke(); worker.interrupt(); leaver.interrupt(); asker.interrupt(); search.stop(); status = R.string.st_off; }
+        poke(); worker.interrupt(); leaver.interrupt(); asker.interrupt(); search.stop(); awake.release(); stopSleep(); status = R.string.st_off; }
     @Override public IBinder onBind(Intent i) { return null; }
+
+    /** Keeps a TV that is off from falling into deep sleep, where nothing can be heard. Its screen stays off. */
+    private void stayAwake() {
+        if (new Prefs(this).wake() && !getSystemService(PowerManager.class).isInteractive()) awake.acquire(); else awake.release();
+    }
 
     /** Something changed on our side: stop waiting for the player and look again now. */
     private void poke() {
@@ -110,10 +134,12 @@ public final class WatchService extends Service {
             poked = false;
             Prefs p = new Prefs(this); long began = SystemClock.elapsedRealtime(), wait;
             if (!p.playerId().equals(watching)) { watching = p.playerId(); t.reset(); etag = ""; }
-            if (screenChanged) { screenChanged = false; t.reset(); etag = ""; }
+            boolean off = !pm.isInteractive();
+            if (screenChanged) { screenChanged = false; if (off) t.off(p.p.getString("lastSession", "")); else t.reset(); etag = ""; }
             if (restarted) { restarted = false; t.resume(before); etag = ""; }
             if (armNow) { armNow = false; t.arm(); etag = ""; }
-            if (!pm.isInteractive()) { t.reset(); played = streaming = interrupted = false; endedAt = offAt = 0; etag = ""; wait = 5000; }
+            if (off) { played = streaming = interrupted = false; endedAt = offAt = 0; }
+            if (off && !p.wake()) { t.reset(); etag = ""; wait = 5000; }
             else try {
                 boolean yamaha = Yamaha.is(p.playerId());
                 Net.Reading r = yamaha ? Yamaha.read(p.host(), p.port())
@@ -121,13 +147,19 @@ public final class WatchService extends Service {
                 if (!run) return;
                 if (poked) continue;
                 boolean on = r.music, unsure = r.unsure; long now = SystemClock.elapsedRealtime();
-                failures = 0; etag = r.etag; if (!unsure) streaming = on;
-                if (on) { played = true; endedAt = 0; }
-                else if (!r.ended(p.p.getString("lastSession", ""))) endedAt = 0;
-                else { interrupted = false; if (played) { played = false; endWait = etag.isEmpty() || yamaha ? END_SLOW_MS : END_MS; endedAt = now; } }
+                failures = 0; etag = r.etag;
+                boolean wakes = off && !unsure && t.wakes(on, r.ended(p.p.getString("lastSession", "")), r.session, now);
+                if (off) { if (wakes) { status = turnOn(pm); played = woke; holdStatus = SystemClock.elapsedRealtime() + 60_000; } }
+                else {
+                    if (!unsure) streaming = on;
+                    if (on) { played = true; endedAt = 0; }
+                    else if (!r.ended(p.p.getString("lastSession", ""))) endedAt = 0;
+                    else { interrupted = false; if (played) { played = false; endWait = etag.isEmpty() || yamaha ? END_SLOW_MS : END_MS; endedAt = now; } }
+                    if (!unsure && t.update(on, r.session)) { status = act(); holdStatus = now + 60_000; interrupted &= status == R.string.st_skip; }
+                    if (on) stopSleep();
+                    else if (!unsure && now > holdStatus) status = on ? R.string.st_play : R.string.st_wait;
+                }
                 if (on && !r.session.equals(p.p.getString("lastSession", ""))) p.p.edit().putString("lastSession", r.session).apply();
-                if (!unsure && t.update(on, r.session)) { status = act(); holdStatus = now + 60_000; interrupted &= status == R.string.st_skip; }
-                else if (!unsure && now > holdStatus) status = on ? R.string.st_play : R.string.st_wait;
                 // A BluOS player answers as soon as something changes; still, never ask more than once a second.
                 wait = etag.isEmpty() && !yamaha ? 2000 : Math.max(0, began + 1000 - now);
             } catch (Exception e) {
@@ -175,16 +207,35 @@ public final class WatchService extends Service {
         while (run) {
             long wait = 2000;
             if (pm.isInteractive() && canSeeLeaving(this)) {
-                if (look() && !catchUp && p.pause() && streaming) pauseMusic(R.string.st_paused);
+                boolean left = look();
+                if (left && !movedOn && woke && wokeAt != 0 && SystemClock.elapsedRealtime() - wokeAt < SETTLE_MS) { wokeAt = 0; left = !showReceiver(false); }
+                if (left || movedOn) woke = false;
+                if (left && !catchUp && p.pause() && streaming) pauseMusic(R.string.st_paused);
                 if (movedOn) { movedOn = false; if (p.pause() && streaming) interrupted = pauseMusic(R.string.st_paused); }
-                if (endedAt != 0 && SystemClock.elapsedRealtime() - endedAt >= endWait) { endedAt = 0; if (p.goBack()) goBack(); }
+                if (endedAt != 0 && SystemClock.elapsedRealtime() - endedAt >= endWait) {
+                    endedAt = 0; boolean sleep = woke && p.sleep() && TurnOff.allowed(this);
+                    if (sleep) synchronized (tv) { tv.goingHome(System.currentTimeMillis()); }
+                    if ((p.goBack() || sleep) && goBack() && sleep) { warned = false; sleepAt = SystemClock.elapsedRealtime() + SLEEP_MS; }
+                }
+                if (sleepAt != 0) sleepSoon();
                 if (offAt != 0 && SystemClock.elapsedRealtime() - offAt >= OFF_MS) { offAt = 0; if (!catchUp && p.goBack()) deviceOff(offPort); }
                 String c = consoleOff; if (c != null) { consoleOff = null; if (!catchUp && p.goBack()) deviceOff(c); }
-                catchUp = false; wait = streaming || endedAt != 0 ? 300 : 1000;
+                catchUp = false; wait = streaming || endedAt != 0 || sleepAt != 0 ? 300 : 1000;
             }
             try { Thread.sleep(wait); } catch (InterruptedException x) { if (!run) return; }
         }
     }
+    /** The music that turned the TV on is over. Turns the TV off again, unless someone uses it. */
+    private void sleepSoon() {
+        long at = sleepAt, left = at - SystemClock.elapsedRealtime(); boolean used; synchronized (tv) { used = tv.usedSince(); }
+        if (at == 0) return;
+        if (used) keepOn();
+        else if (left > 0) { if (left <= WARN_MS && !warned) { warned = true; Notice.turningOff(this, this::keepOn); } }
+        else { stopSleep(); TurnOff.now(this); }
+    }
+    private void stopSleep() { if (sleepAt != 0) { sleepAt = 0; Notice.done(); } }
+    private void keepOn() { woke = false; stopSleep(); }
+
     private PlayStation console(String port) {
         PlayStation x = consoles.get(port);
         if (x == null) consoles.put(port, x = new PlayStation(new Prefs(this).p.getString("console:" + port, "")));
@@ -232,12 +283,13 @@ public final class WatchService extends Service {
             try { s.send(new DatagramPacket(PlayStation.QUERIES[i], PlayStation.QUERIES[i].length, a, PlayStation.PORTS[i])); } catch (IOException ignored) { }
     }
     /** The music is over: show what was on the screen before it, unless someone may be using a protected device. */
-    private void goBack() {
-        String app; boolean sure; synchronized (tv) { app = tv.back(); sure = tv.sure(); }
-        if (app == null || !Settings.canDrawOverlays(this)) return;
+    private boolean goBack() {
+        String app; boolean sure; synchronized (tv) { app = tv.back(); sure = tv.sure(); if (woke && tv.showsReceiver()) app = ""; }
+        if (app == null || !Settings.canDrawOverlays(this)) return false;
         Set<String> g = new Prefs(this).guarded();
-        if (!sure) for (Inputs.Port x : Inputs.all(this)) if (g.contains(x.id) && x.on()) return; // it may be the one showing
-        if (Inputs.reopen(this, app)) { status = R.string.st_back; holdStatus = SystemClock.elapsedRealtime() + 60_000; }
+        if (!sure) for (Inputs.Port x : Inputs.all(this)) if (g.contains(x.id) && x.on()) return false; // it may be the one showing
+        if (!Inputs.reopen(this, app)) return false;
+        status = R.string.st_back; holdStatus = SystemClock.elapsedRealtime() + 60_000; return true;
     }
     /** Another HDMI device turned off: show the music if it is playing, or what was on before. */
     private void deviceOff(String device) {
@@ -248,6 +300,22 @@ public final class WatchService extends Service {
         if (next == null) return;
         if (!next.equals(Screen.RECEIVER)) Inputs.reopen(this, next);
         else if (showReceiver(true) && streaming) { status = R.string.st_sw; holdStatus = SystemClock.elapsedRealtime() + 60_000; }
+    }
+    /** Music started while the TV was off. Nobody is watching anything, so there is nothing to protect. */
+    private int turnOn(PowerManager pm) {
+        if (!Settings.canDrawOverlays(this)) return R.string.st_perm;
+        if (pm.isInteractive()) return R.string.st_play; // someone was faster
+        screenOn = false; Inputs.wake(this);
+        // Opening an input too early makes a Sony's input screen hang, and Android then closes it.
+        try {
+            for (int i = 0; i < 50 && !pm.isInteractive(); i++) Thread.sleep(100);
+            if (!pm.isInteractive()) return R.string.st_fail;
+            for (int i = 0; i < 150 && !screenOn; i++) Thread.sleep(100);
+            Thread.sleep(1500);
+        } catch (InterruptedException e) { return R.string.st_fail; }
+        if (!pm.isInteractive()) return R.string.st_wait; // someone turned it off again
+        if (!showReceiver(false)) return R.string.st_fail;
+        wokeAt = SystemClock.elapsedRealtime(); woke = true; return R.string.st_sw;
     }
     private boolean showReceiver(boolean fromDeadInput) {
         if (!Inputs.show(this, new Prefs(this).input())) return false;
@@ -279,6 +347,7 @@ public final class WatchService extends Service {
         }
         if (!Settings.canDrawOverlays(this)) return R.string.st_perm;
         if (canSeeLeaving(this)) look();
+        synchronized (tv) { if (sleepAt == 0 && !tv.showsReceiver()) woke = false; } // someone was watching something else
         return showReceiver(false) ? R.string.st_sw : R.string.st_fail;
     }
 }

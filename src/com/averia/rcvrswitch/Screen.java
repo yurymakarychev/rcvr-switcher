@@ -21,6 +21,10 @@ final class Screen {
     /** The TV reports its screensaver as if it was turned off. What was on the screen is kept, because it is still there underneath. */
     private boolean dreaming, waking;
     private Runnable awake;
+    /** When we went to the home screen after the music, which app that is, and whether anything else was opened since. */
+    private long homeAt = Long.MAX_VALUE;
+    private String home = "";
+    private boolean used;
     /** The port the receiver is on, and the one the TV says it is showing: "" if it doesn't say. Without that, "receiver" is our best guess. */
     private String receiverPort = "", port = "";
 
@@ -38,6 +42,11 @@ final class Screen {
     /** The TV was restarted, which closes every screen without recording it. */
     void restarted() { power(false); awake = null; power(true); }
 
+    /** We are going to the home screen because the music is over. */
+    void goingHome(long at) { homeAt = at; home = ""; used = false; }
+    /** Whether someone has opened something since then. */
+    boolean usedSince() { return used; }
+
     /** An app's screen came to the front. Returns true if this completes leaving the input screen. */
     boolean resumed(String app, String screen, long at, long switchedAt, String self) {
         if (screen != null && screen.startsWith("android.service.dreams.")) { // screensaver
@@ -46,6 +55,9 @@ final class Screen {
         }
         boolean back = (dreaming || waking) && app.equals(front); dreaming = waking = false;
         if (back) return false; // the screensaver is gone, and the same screen is there again
+        if (at >= homeAt) { // the first to appear is the home screen itself, unless it takes unusually long
+            if (home.isEmpty() && at - homeAt <= 5000) home = app; else if (!app.equals(home) || at - homeAt > 5000) used = true;
+        }
         boolean ours = at >= switchedAt && at - switchedAt <= SWITCH_MS;
         if (ours && !app.equals(self)) inputApp = app;
         String last = front; front = app; overReceiver = false;

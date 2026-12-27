@@ -16,6 +16,7 @@ WHAT IT DOES
 • Protects a games console or other device: while it is on the screen, the TV stays put, a small message appears and the music is paused
 • Pauses the music when you leave the receiver's screen, for example for a game (optional)
 • Goes back to what was on before when the music ends or another HDMI device turns off (optional)
+• Turns the TV on when music starts, and off again a minute after it ends (optional, off by default). The TV uses more power while it's off, because it keeps listening
 • Starts by itself with the TV
 
 PRIVATE
@@ -32,6 +33,7 @@ WHAT YOU NEED
 PERMISSIONS
 • Display over other apps: to switch the input while you use another app, and to show the message
 • Usage access (optional): to see when a protected device is on the screen, when you leave the receiver's screen, and which app to go back to
+• Device admin (optional): only to turn the TV off after music that turned it on. To uninstall the app, turn this option off first
 
 PROBLEMS OR QUESTIONS
 Email ceo@averia.com

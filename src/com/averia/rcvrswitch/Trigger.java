@@ -14,6 +14,21 @@ final class Trigger {
      */
     void resume(String before) { known = true; was = true; last = before; }
 
+    /** How long the music may be paused and still count as the same music for a TV that is off. */
+    static final long PAUSE_MS = 10 * 60_000;
+    private String quiet = "";
+    private long silentAt; // 0: playing, or not read yet
+    /** The TV was just turned off. The music of that moment must not turn it on again. */
+    void off(String now) { reset(); quiet = now; silentAt = 0; }
+
+    /** Like update, while the TV is off: returns true when music starts that should turn it on. */
+    boolean wakes(boolean streaming, boolean ended, String session, long now) {
+        if (ended || silentAt != 0 && now - silentAt >= PAUSE_MS) quiet = "";
+        if (!known && streaming) quiet = session;
+        if (streaming) silentAt = 0; else if (silentAt == 0) silentAt = now;
+        return update(streaming, session) && !session.equals(quiet);
+    }
+
     /** Someone just turned switching on: music that is already playing counts as new. */
     void arm() { known = true; was = false; }
 

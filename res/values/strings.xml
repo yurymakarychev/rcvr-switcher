@@ -30,6 +30,7 @@
   <string name="t_b">Press the button. In 5 seconds the TV should switch to your receiver. Then open this app again and press Finish.</string>
   <string name="t_btn">Switch in 5 seconds</string>
   <string name="m_on">Switch when music starts</string>
+  <string name="m_wake">Turn on the TV when music starts</string>
   <string name="m_test">Test switching in 5 seconds</string>
   <string name="m_msg">Test the message in 10 seconds</string>
   <string name="m_setup">Change setup</string>
@@ -55,4 +56,12 @@
   <string name="st_paused">Paused the music: the receiver\'s screen was left</string>
   <string name="m_privacy">Rcvr Switch collects no data. Privacy policy: github.com/yurymakarychev/rcvr-switcher/blob/main/PRIVACY.md</string>
   <string name="n_g">%1$s is on the screen, so the TV didn\'t switch. The music keeps playing, because it is also playing in other rooms.</string>
+  <string name="m_sleep">Turn it off again a minute after that music ends</string>
+  <string name="k_t">Before you turn this on</string>
+  <string name="k_b">•  The TV uses more power while it\'s off, because the app keeps it listening. The screen stays dark.\n•  Any music on the receiver turns the TV on, at night too.\n•  The TV must stay on the network while it\'s off. On a Sony, open Settings, Network &amp; Internet, Remote start and choose On (Powered on by apps). Other TVs may call it network standby.</string>
+  <string name="k_on">Turn on</string>
+  <string name="k_set">Open TV settings</string>
+  <string name="a_why">Lets Rcvr Switch turn the TV off when the music ends. It can\'t do anything else with this permission. To uninstall the app, first turn this option off in Rcvr Switch.</string>
+  <string name="n_off">Turning off the TV</string>
+  <string name="n_off_b">The music ended. Press OK to keep the TV on.</string>
 </resources>

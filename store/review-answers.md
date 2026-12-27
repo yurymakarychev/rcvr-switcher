@@ -22,11 +22,19 @@ Rcvr Switch watches the user's own audio player on the home network and switches
 
 ## Display over other apps
 
-Needed so that Android lets the app switch the TV input while another app is open. The app also shows one short message, in a corner, for 8 seconds, when it doesn't switch because a device the user protected is on the screen. The message can't be selected and doesn't block the remote. It contains no ads.
+Needed so that Android lets the app switch the TV input while another app is open. The app also shows one short message, in a corner, for 8 seconds, when it doesn't switch because a device the user protected is on the screen. The message can't be selected and doesn't block the remote. If the user chose to have the TV turned off after the music, another message announces that for 15 seconds, and any button on the remote cancels it. Neither contains ads.
 
 ## Usage access
 
 Optional. The app reads which app came to or left the screen for three features the user can see: pausing the music when they leave the receiver's screen, going back to the app they were using when the music ends or another HDMI device turns off, and protecting a device only while it is on the screen. Apart from the name of the app that shows HDMI inputs, this is not saved, and none of it leaves the TV.
+
+## Device admin
+
+Optional and off by default. The only policy the app asks for is "force-lock", which Android requires for turning the screen off. It is used for one feature: if music turned the TV on, the TV is turned off again a minute after that music ends, unless someone uses the TV. The user turns this on with a switch in the app and confirms it on Android's own page. Turning the switch off gives the permission back.
+
+## Keeping the TV awake (wake lock)
+
+Only if the user turns on "Turn on the TV when music starts", after a page that explains the higher power use. While the TV is off, the app then keeps it from falling into deep sleep, so it notices when music starts.
 
 ## Note for the reviewer
 

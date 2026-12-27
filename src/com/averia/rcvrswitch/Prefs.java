@@ -15,6 +15,10 @@ final class Prefs {
     boolean pause() { return p.getBoolean("pause", true); }
     /** Go back to the previous app when the music ends. */
     boolean goBack() { return p.getBoolean("goBack", true); }
+    /** Turn the TV on when music starts. Keeps the TV out of deep sleep while it is off, so only if someone chose it. */
+    boolean wake() { return p.getBoolean("wake", false); }
+    /** Turn it off again when that music ends. */
+    boolean sleep() { return wake() && p.getBoolean("sleep", false); }
     String playerId() { return p.getString("playerId", ""); }
     String playerName() { return p.getString("playerName", ""); }
     String host() { return p.getString("host", ""); }

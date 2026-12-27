@@ -14,7 +14,7 @@ import java.util.*;
 
 /** Setup in seven short steps, then a simple main screen. Everything works with the TV remote. */
 public final class MainActivity extends Activity {
-    private static final int STEPS = 7, HOME = 99;
+    private static final int STEPS = 7, HOME = 99, WAKE = 98; // WAKE: what to know before the app may turn the TV on
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final LinkedHashMap<String, Players.Player> players = new LinkedHashMap<>();
     private Prefs p;
@@ -42,7 +42,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() { super.onResume(); if (p.on()) WatchService.start(this); go(step); ui.post(tick); }
     @Override protected void onPause() { super.onPause(); ui.removeCallbacks(tick); search.stop(); }
     @Override public void onBackPressed() {
-        if (step == HOME || step == 0) { if (step == 0 && p.ready()) go(HOME); else super.onBackPressed(); } else go(step - 1);
+        if (step == WAKE) go(HOME); else if (step == HOME || step == 0) { if (step == 0 && p.ready()) go(HOME); else super.onBackPressed(); } else go(step - 1);
     }
     @Override public void onUserInteraction() { moved = true; }
     /** Keeps port states, permission and status on screen up to date. */
@@ -50,14 +50,14 @@ public final class MainActivity extends Activity {
         @Override public void run() { if (refresh != null) refresh.run(); ui.postDelayed(this, 1000); }
     };
 
-    private void go(int s) { step = s; shown = ""; moved = false; if (s != HOME) p.p.edit().putInt("step", s).apply(); if (s == 1) { players.clear(); search.start(); } else search.stop(); redraw(); }
+    private void go(int s) { step = s; shown = ""; moved = false; if (s < STEPS) p.p.edit().putInt("step", s).apply(); if (s == 1) { players.clear(); search.start(); } else search.stop(); redraw(); }
 
     private void redraw() {
         View f = getCurrentFocus(); Object focused = f == null || shown.isEmpty() ? null : f.getTag();
         refresh = null;
         LinearLayout v = new LinearLayout(this);
         v.setOrientation(LinearLayout.VERTICAL); v.setPadding(dp(72), dp(36), dp(72), dp(36)); body = v;
-        if (step != HOME) text(getString(R.string.step, step + 1, STEPS), 14, 0xFFF2A541);
+        if (step < STEPS) text(getString(R.string.step, step + 1, STEPS), 14, 0xFFF2A541);
         switch (step) {
             case 0: page(R.string.w_t, R.string.w_b); nav(R.string.start, true); break;
             case 1: receiver(); break;
@@ -66,6 +66,7 @@ public final class MainActivity extends Activity {
             case 4: permission(); break;
             case 5: pausing(); break;
             case 6: tryIt(); break;
+            case WAKE: waking(); break;
             default: home();
         }
         ScrollView s = new ScrollView(this); s.setBackgroundColor(0xFF10222C); s.setFillViewport(true); s.addView(v);
@@ -140,6 +141,12 @@ public final class MainActivity extends Activity {
         button("first", getString(R.string.t_btn), this::testSwitch);
         nav(R.string.finish, true);
     }
+    private void waking() {
+        page(R.string.k_t, R.string.k_b);
+        button("first", getString(R.string.k_on), () -> { p.p.edit().putBoolean("wake", true).apply(); go(HOME); });
+        button("open", getString(R.string.k_set), () -> { try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (RuntimeException ignored) { } });
+        button("no", getString(R.string.back), () -> go(HOME));
+    }
     private void home() {
         text(getString(R.string.app), 28, Color.WHITE);
         List<String> g = new ArrayList<>(); Set<String> ids = p.guarded();
@@ -157,6 +164,18 @@ public final class MainActivity extends Activity {
         CheckBox e = new CheckBox(this); e.setChecked(p.goBack() && WatchService.canSeeLeaving(this));
         e.setOnCheckedChangeListener((x, yes) -> { p.p.edit().putBoolean("goBack", yes).apply(); if (yes && !WatchService.canSeeLeaving(this)) go(5); });
         style(e, getString(R.string.m_back), "back2"); body.addView(e, wide());
+        CheckBox w = new CheckBox(this); w.setChecked(p.wake());
+        w.setOnCheckedChangeListener((x, yes) -> {
+            if (yes) { go(WAKE); return; }
+            p.p.edit().putBoolean("wake", false).putBoolean("sleep", false).apply(); TurnOff.giveBack(this); redraw();
+        });
+        style(w, getString(R.string.m_wake), "wake"); body.addView(w, wide());
+        if (p.wake() && TurnOff.possible(this) && WatchService.canSeeLeaving(this)) {
+            CheckBox z = new CheckBox(this); z.setChecked(p.sleep() && TurnOff.allowed(this));
+            z.setOnCheckedChangeListener((x, yes) -> { p.p.edit().putBoolean("sleep", yes).apply();
+                if (!yes) TurnOff.giveBack(this); else if (!TurnOff.allowed(this)) try { startActivity(TurnOff.ask(this)); } catch (RuntimeException ignored) { } });
+            style(z, getString(R.string.m_sleep), "sleep"); body.addView(z, wide());
+        }
         button("t1", getString(R.string.m_test), this::testSwitch);
         button("t2", getString(R.string.m_msg), () -> ui.postDelayed(() -> Notice.busy(getApplicationContext(),
             g.isEmpty() ? "HDMI" : g.get(0), false), 10_000));

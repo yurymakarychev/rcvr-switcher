@@ -1,6 +1,6 @@
 # Privacy policy for Rcvr Switch
 
-Effective 26 December 2026. Developer: Averia Electronics, Inc. ([averia.com](https://averia.com)).
+Effective 27 December 2026. Developer: Averia Electronics, Inc. ([averia.com](https://averia.com)).
 
 **Rcvr Switch does not collect, share or sell any personal data.** It has no accounts, ads or analytics, and it sends nothing over the internet.
 
@@ -25,7 +25,8 @@ This stays on the TV. Uninstalling the app or clearing its data deletes it.
 
 - **Display over other apps:** lets the app switch the input while you use another app, and show a short message.
 - **Usage access (optional):** lets the app see which app is on the screen. It uses this to pause the music when you leave the receiver's screen, to go back to the app you were using when the music ends or another HDMI device turns off, and to protect a device such as a games console only while it is on the screen. Apart from the name of the app that shows HDMI inputs, it saves none of this, and it sends none of it anywhere. You can turn this off at any time in the TV's settings.
-- **Network, start at boot and foreground service:** let the app watch for music while the TV is on.
+- **Device admin (optional):** lets the app turn the TV off after music that turned it on has ended. The app can do nothing else with it, and gives it back when you turn that option off.
+- **Network, start at boot, foreground service and keeping the TV awake:** let the app watch for music while the TV is on and, if you choose that, while its screen is off.
 
 ## Children
 

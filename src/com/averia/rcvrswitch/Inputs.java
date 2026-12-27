@@ -52,17 +52,17 @@ final class Inputs {
             c.startActivity(new Intent(Intent.ACTION_VIEW, TvContract.buildChannelUriForPassthroughInput(id))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             new Prefs(c).p.edit().putLong("switchedAt", at).apply();
-            endScreensaver(c);
+            if (c.getSystemService(PowerManager.class).isInteractive()) wake(c);
             return true;
         } catch (RuntimeException e) { return false; }
     }
     /**
      * A screensaver stays on top of whatever is opened, until the TV is woken. An invisible window that asks for the
-     * screen does that; a wake lock doesn't on a Sony. A TV that is off is left alone.
+     * screen does that; a wake lock doesn't on a Sony. It also turns on a TV that is off.
      */
-    private static void endScreensaver(Context context) {
+    static void wake(Context context) {
         Context c = context.getApplicationContext(); Handler ui = new Handler(Looper.getMainLooper());
-        if (!c.getSystemService(PowerManager.class).isInteractive() || !Settings.canDrawOverlays(c)) return;
+        if (!Settings.canDrawOverlays(c)) return;
         ui.post(() -> {
             WindowManager wm = c.getSystemService(WindowManager.class); View v = new View(c);
             WindowManager.LayoutParams p = new WindowManager.LayoutParams(1, 1, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,

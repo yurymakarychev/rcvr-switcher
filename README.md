@@ -12,16 +12,18 @@ It reacts to anything the receiver plays through BluOS: AirPlay, Spotify, TIDAL,
 
 ## Install
 
-The app isn't on Google Play yet. Until then you can install it yourself:
+Get it from [Google Play](https://play.google.com/store/apps/details?id=com.averia.rcvrswitch). New versions appear there after Google has reviewed them.
+
+If Google Play doesn't offer it on your TV yet, you can install it yourself:
 
 1. On the TV, install a file downloader from Google Play, for example Downloader by AFTVnews.
 2. In it, open this address: `https://github.com/yurymakarychev/rcvr-switcher/raw/main/download/rcvr-switch.apk`
 3. When Android asks, allow the downloader to install unknown apps, then choose **Install**.
 4. Afterwards, turn that permission off again.
 
-This is version 2.22, for Android 8 or newer. Its SHA-256 is `a7845c508cedcf01c0bbc2535311ead2adf9ebbb80851c1f0bc580442a18f724`.
+This is version 2.23, for Android 8 or newer. Its SHA-256 is `ef0adb4b05359b9c6080675a14f2a399916dd43f3bc870c1187739b4b487e8ec`.
 
-This version doesn't update itself. When the app is on Google Play, you may have to uninstall this one first and go through the setup again.
+This copy doesn't update itself. To move to the one from Google Play, you may have to uninstall this one first and go through the setup again.
 
 ## Setup
 
@@ -37,7 +39,9 @@ The app guides you through it, in English or Russian:
 ## Good to know
 
 - The TV switches as soon as music starts, resumes after a pause, or moves to another phone or computer.
-- If the TV's screensaver is on, the app ends it. A TV that is turned off stays off.
+- If the TV's screensaver is on, the app ends it. A TV that is turned off stays off, unless you choose otherwise:
+- **Turn on the TV when music starts** (off by default). The app then keeps the TV from falling into deep sleep, so it can hear the music. This uses more power while the TV is off, and any music on the receiver turns the TV on, at night too. The TV must stay on the network while it is off: on a Sony, choose **Settings > Network & Internet > Remote start > On (Powered on by apps)**. The receiver's picture appears a few seconds after the TV comes on, because the TV has to start first. If you turn the TV off while music is playing, that music doesn't turn it on again, unless it was paused for more than ten minutes.
+- **Turn it off again a minute after that music ends** (off by default, appears below the option above). Only for music that turned the TV on, and only if nobody has used the TV for something else. A message appears for the last 15 seconds, and any button keeps the TV on. Android only lets a "device admin app" turn the screen off, so the TV asks you to allow that. While it is allowed, Android won't uninstall the app: turn this option off first. Not every TV supports it, and it needs Usage access.
 - If you change the input back yourself, the TV stays there until someone starts music again.
 - Sound from the receiver's own inputs, such as the TV or a games console, never counts as music.
 - If the receiver is grouped with other rooms in BluOS or MusicCast, the app never pauses the music, because that would stop it in every room.

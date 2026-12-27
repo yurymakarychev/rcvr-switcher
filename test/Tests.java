@@ -18,6 +18,18 @@ public final class Tests {
             if (c == 'R') t.reset(); else if (c == 'B') t.resume("7"); else if (c == 'A') t.arm(); else if (t.update(c != '.', c == '.' ? "" : "" + c)) r.add(i); }
         return r.toString();
     }
+    /** The music ends and we go home at 0 s; then "2:app" = that app comes to the front at 2 s. Tells whether that cancels turning the TV off. */
+    static boolean used(String s) {
+        Screen l = screen("+home *tv", new ArrayList<>()); l.goingHome(1_000_000);
+        for (String x : s.split(" ")) { String[] a = x.split(":"); l.resumed(a[1], a[1].equals("DREAM") ? "android.service.dreams.DreamActivity" : "Main", 1_000_000 + 1000 * Long.parseLong(a[0]), 0, "me"); }
+        return l.usedSince();
+    }
+    /** The TV is turned off after connection 7, then one reading a minute: a digit = streaming on that connection, "." = stopped, "p" = paused. Returns indexes that turn the TV on. */
+    static String wakes(String s) {
+        Trigger t = new Trigger(); t.update(true, "7"); t.off("7"); List<Integer> r = new ArrayList<>();
+        for (int i = 0; i < s.length(); i++) { char c = s.charAt(i); boolean on = c != '.' && c != 'p'; if (t.wakes(on, c == '.', on ? "" + c : "", 60_000L * (i + 1))) r.add(i); }
+        return r.toString();
+    }
     /** "+app" = came to the front, "*app" = the same, caused by our switch, "-app" = fully hidden, "PS" = another HDMI device turned on, "SW" = we switched to the receiver, "IN:x" = the TV says it shows port x, OFF/ON/RESTART = the TV. */
     static Screen screen(String s, List<Integer> left) {
         Screen l = new Screen("tv"); String[] x = s.split(" ");
@@ -72,6 +84,24 @@ public final class Tests {
     }
 
     public static void main(String[] a) throws Exception {
+        eq("turning off: only the home screen", used("0:home"), false);
+        eq("turning off: the home screen again right away", used("0:home 1:home"), false);
+        eq("turning off: an app opened within two seconds", used("0:home 2:netflix"), true);
+        eq("turning off: an app opened later", used("0:home 30:netflix"), true);
+        eq("turning off: opened quickly, then home again", used("0:home 2:netflix 4:home"), true);
+        eq("turning off: another input chosen", used("0:home 20:tv"), true);
+        eq("turning off: another page of the home screen", used("0:home 20:home"), true);
+        eq("turning off: what was open before doesn't count", used("-9:netflix 0:home"), false);
+        eq("turning off: the screensaver isn't a person", used("0:home 20:DREAM"), false);
+        eq("off: music starts, the TV turns on once", wakes("..11"), "[2]");
+        eq("off: the music that was playing doesn't turn it on", wakes("777"), "[]");
+        eq("off: nor after a short pause", wakes("7pp7"), "[]");
+        eq("off: paused just before the TV was turned off, then resumed", wakes("pp7"), "[]");
+        eq("off: resumed after a long pause", wakes("7pppppppppppp7"), "[13]");
+        eq("off: it ended, then the same source starts again", wakes("7..7"), "[3]");
+        eq("off: another phone takes over", wakes("7788"), "[2]");
+        eq("off: new music already playing at the first look", wakes("88p8"), "[]");
+        eq("off: every new start counts", wakes(".1.1p2"), "[1, 3, 5]");
         eq("new stream fires once", fire("..777"), "[2]");
         eq("music already playing at start is ignored", fire("777"), "[]");
         eq("pause and play switches again", fire(".77.77"), "[1, 4]");
