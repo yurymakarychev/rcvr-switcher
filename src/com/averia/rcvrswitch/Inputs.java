@@ -53,6 +53,7 @@ final class Inputs {
     }
     /** Brings an app back to the screen, or the home screen if it can't be opened. */
     static boolean reopen(Context c, String app) {
+        new Prefs(c).p.edit().putLong("switchedAt", 0).apply(); // what appears next isn't the TV's input screen
         Intent i = app.isEmpty() ? null : c.getPackageManager().getLeanbackLaunchIntentForPackage(app);
         if (i == null && !app.isEmpty()) i = c.getPackageManager().getLaunchIntentForPackage(app);
         Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);

@@ -174,6 +174,8 @@ public final class Tests {
         eq("console off, TV says the receiver is showing: stays", off(nad + " PS IN:ps IN:nad", false, false, true), null); eq("TV says another input is showing: stays", off(nad + " IN:box", false, false, true), null);
         eq("chose the receiver again after the console: the end still goes back", back(nad + " IN:ps IN:nad"), "home"); eq("on the console when the music ends: stays", back(nad + " IN:ps"), null);
         Screen d = screen(nad + " IN:ps", new ArrayList<>()); d.switched(true); eq("back from the console, then the music ends: home", d.back(), "home"); eq("and the receiver is showing", d.showsReceiver(), true);
+        Screen q = new Screen("tv"); q.resumed("home", "a", 1000, 0, "me"); q.resumed("tv", "a", 5000, 4900, "me"); q.stopped("home"); q.resumed("home", "a", 6600, 0, "me"); q.stopped("tv");
+        eq("going back soon after a switch: the input app stays known", q.inputApp, "tv"); eq("and the receiver isn't thought to be showing", q.showsReceiver(), false);
         eq("knows the receiver is showing", screen("+home *tv -home", new ArrayList<>()).showsReceiver(), true); eq("not after the console took over", screen("+home *tv -home PS", new ArrayList<>()).showsReceiver(), false);
         eq("PlayStation: on", psAnswer("HTTP/1.1 200 Ok\nhost-id:AB12\nhost-type:PS5\n"), "[AB12, on]"); eq("PlayStation: rest mode", psAnswer("HTTP/1.1 620 Server Standby\r\nhost-id:AB12\r\n"), "[AB12, off]");
         eq("other answers mean nothing", psAnswer("pX\u0001\u0002") + psAnswer("") + psAnswer("HTTP/1.1 500 Error\nhost-id:AB12\n") + psAnswer("HTTP/1.1 200 Ok\n"), "nullnullnullnull");

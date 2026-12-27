@@ -18,7 +18,8 @@ public final class WatchService extends Service {
     private volatile boolean streaming;
     private volatile long holdStatus;
     /** How long the music must be over before the TV goes back. One phone taking over from another takes less than a second. */
-    private static final long END_MS = 4000;
+    private static final long END_MS = 1500, END_SLOW_MS = 4000; // slow: for receivers that are only asked every two seconds
+    private volatile long endWait = END_SLOW_MS;
     private volatile long endedAt; // 0: not ended, or already handled
     /** How long a device must stay off, so a short loss of signal doesn't count. */
     private static final long OFF_MS = 3000;
@@ -123,7 +124,7 @@ public final class WatchService extends Service {
                 failures = 0; etag = r.etag; if (!unsure) streaming = on;
                 if (on) { played = true; endedAt = 0; }
                 else if (!r.ended(p.p.getString("lastSession", ""))) endedAt = 0;
-                else { interrupted = false; if (played) { played = false; endedAt = now; } }
+                else { interrupted = false; if (played) { played = false; endWait = etag.isEmpty() || yamaha ? END_SLOW_MS : END_MS; endedAt = now; } }
                 if (on && !r.session.equals(p.p.getString("lastSession", ""))) p.p.edit().putString("lastSession", r.session).apply();
                 if (!unsure && t.update(on, r.session)) { status = act(); holdStatus = now + 60_000; interrupted &= status == R.string.st_skip; }
                 else if (!unsure && now > holdStatus) status = on ? R.string.st_play : R.string.st_wait;
@@ -176,10 +177,10 @@ public final class WatchService extends Service {
             if (pm.isInteractive() && canSeeLeaving(this)) {
                 if (look() && !catchUp && p.pause() && streaming) pauseMusic(R.string.st_paused);
                 if (movedOn) { movedOn = false; if (p.pause() && streaming) interrupted = pauseMusic(R.string.st_paused); }
-                if (endedAt != 0 && SystemClock.elapsedRealtime() - endedAt >= END_MS) { endedAt = 0; if (p.goBack()) goBack(); }
+                if (endedAt != 0 && SystemClock.elapsedRealtime() - endedAt >= endWait) { endedAt = 0; if (p.goBack()) goBack(); }
                 if (offAt != 0 && SystemClock.elapsedRealtime() - offAt >= OFF_MS) { offAt = 0; if (!catchUp && p.goBack()) deviceOff(offPort); }
                 String c = consoleOff; if (c != null) { consoleOff = null; if (!catchUp && p.goBack()) deviceOff(c); }
-                catchUp = false; wait = streaming ? 300 : 1000;
+                catchUp = false; wait = streaming || endedAt != 0 ? 300 : 1000;
             }
             try { Thread.sleep(wait); } catch (InterruptedException x) { if (!run) return; }
         }
